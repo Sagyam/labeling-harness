@@ -532,22 +532,24 @@ largest remaining error (17% at 5–15% overlap, 29% above).
 **Reversal:** cheap in code, nothing was deleted. Reopening D or F needs a new decision entry and
 the sections restored from git history.
 
-## D125 — The final scope: dosing, switch points and rarity, forgetting, script confusion, model surgery
+## D125 — The final scope: five tasks by priority, and distillation, augmentation and G retired
 
-On 2026-12-16 the owner fixed the last experiments before the paper is written, and said nothing
-else would be added:
+On 2026-12-16 the owner fixed the last experiments before the paper is written, numbered by
+priority (1 highest), and said nothing else would be added:
 
 1. data dosing on Indic Transcribe Flex, hours against voices (roadmap H);
 2. analytics of WER at code-switch points and by word rarity (J, reading D123's tables);
 3. a test for catastrophic forgetting in Flex (L);
 4. a way to measure script confusion (M), still to be explored;
-5. model surgery (N), still to be explored.
+5. model surgery (N), still to be explored; the smaller Flex with a cut-down decoder (K) is the
+   same idea and is merged into it.
 
-- **Cancelled:** the word-level, ROVER-style vote that was B step 6's variant.
-- **Out of scope:** the rest of B step 6 (the council rerun), the commercial recognisers on the
-  public sets (I), the smaller Flex as an experiment of its own (K, now a candidate under N), 06b
-  and the low-risk fold rules (G2). This narrows D124's list; D124's retirement of overlapped
-  speech and the diarizer stands.
+- **Retired:** distillation into more students (B): six ASR and two speech-LLM students are
+  enough, and 06b is not run; B step 6, the council rerun, with its word-level, ROVER-style vote;
+  the augmentation pipeline (C), whose null result on Flex is kept as paper material; G1 (closed
+  by D120) and G2, the low-risk fold rules; the commercial recognisers on the public sets (I).
+- This replaces D124's list of what was left; D124's retirement of overlapped speech and the
+  diarizer stands.
 
-**Reversal:** cheap. Nothing was built for the dropped items and their sections remain in the
-roadmap; reopening one needs a new entry.
+**Reversal:** cheap. Nothing was deleted from the code, and the retired sections are in git
+history; reopening one needs a new entry.
