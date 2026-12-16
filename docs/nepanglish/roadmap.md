@@ -1,7 +1,7 @@
 # Research roadmap: the last experiments
 
-What is next for the ASR work on the Nepanglish corpus, replanned on 2026-09-22 and again on
-2026-10-20 for the final phase. What has been measured so far is in [findings.md](findings.md).
+What is next for the ASR work on the Nepanglish corpus, replanned on 2026-09-22, on 2026-10-20
+for the final phase, and on 2026-12-16 for the final scope before the paper. What has been measured so far is in [findings.md](findings.md).
 Retired items are listed at the end.
 
 **Where this stands.** Single-speaker recognition is largely solved for this corpus: the teacher
@@ -11,17 +11,19 @@ and it stays unsolved on purpose. The diarizer's turns cannot be trusted (D100),
 the owner retired both the models for overlapped speech and the diarizer experiment (D124). Gold
 stays single-stream: everything said, in time order, with overlap spans marked.
 
-**Order, set by the owner (2026-10-20):**
-1. **H.** Data dosing on Flex: hours against voices, now that the corpus has grown.
-2. **B step 6.** The council, convened once every student is in.
-3. **I.** The commercial recognisers on the public sets.
-4. **J.** WER at code-switch points.
-5. **K.** A smaller Flex: the same encoder and a cut-down decoder, distilled with the teacher's
-   per-token probabilities.
+**The final scope, set by the owner (2026-12-16, D125).** These are the last experiments before
+the paper is written, and nothing else is added:
+1. **H.** Data dosing on Indic Transcribe Flex: hours against voices.
+2. **J.** Analytics of WER at code-switch points and by word rarity (D123).
+3. **L.** A test for catastrophic forgetting in Indic Transcribe Flex.
+4. **M.** A way to measure script confusion. *Still a vague idea; needs exploring first.*
+5. **N.** Model surgery. *Still a vague idea; needs exploring first.*
 
-Still open from before: 06b (B), and the low-risk fold rules (G2). E is how all of it is
-measured. Sections are lettered so they do not collide with the retired numbered items that code
-comments still cite, which is why G to K come after E.
+Out of scope from 2026-12-16 (D125): the council and its word-level, ROVER-style vote (B step 6,
+cancelled), the commercial recognisers on the public sets (I), the smaller Flex (K, kept only as
+one candidate under N), 06b (B) and the low-risk fold rules (G2). Their text stays so citations
+resolve. E is how all of it is measured. Sections are lettered so they do not collide with the
+retired numbered items that code comments still cite, which is why G to N come after E.
 
 **How a model is trained and evaluated (D105, 2026-09-30).** B and C are no longer run ad hoc:
 the notebooks are numbered in the order they run, and that order is the protocol.
@@ -58,7 +60,7 @@ and IndicConformer, with the lowest gold CER of any student (score-cards/omnilin
 the best student, tied with Whisper; its LLM decoder gained 1.44 points less from the teacher's
 labels than 06e's CTC head (score-cards/omni-llm-score-card.md, *Omnilingual LLM-ASR 1B's 100 h
 point*; findings.md, *Teacher labels help a CTC head more than an LLM decoder*).
-**Next:** the remaining student (06b) when there is GPU time, smoked first.
+**Next:** none. 06b is out of scope (D125); the students are closed at six.
 
 ## A. Per-speaker labelling as a multitrack editor (stopped, D100)
 
@@ -222,7 +224,8 @@ step 4's curve says how much audio closes the gap.
    on gold from the teacher's labels than 06e's CTC head (findings.md, *Teacher labels help a CTC
    head more than an LLM decoder*).
 
-6. **At the very end, convene the council again** (owner, 2026-10-06). Once every student is
+6. **Cancelled 2026-12-16 (D125), with its word-level vote.** Kept below as it was planned.
+   **At the very end, convene the council again** (owner, 2026-10-06). Once every student is
    trained, rerun the panel vote: the teacher's greedy decode and the students vote among the
    teacher's 8 beam candidates, and the candidate closest to them wins (findings.md, *The panel
    vote*). With four students it recovered 36–39% of the room between greedy and oracle@8 on val
@@ -245,7 +248,8 @@ step 4's curve says how much audio closes the gap.
      Omnilingual CTC 1B (06e, 17.52), Omnilingual LLM-ASR 1B (07b, 14.62), and 06b once it
      runs. Expect little: V1–V3 sat within 0.02 of each other on val, so a new voter may move the
      vote by a tenth of a point. It is run anyway because it costs a CPU minute.
-   - **A word-level vote as a variant** (ROVER-style). The panel vote picks one whole candidate,
+   - **A word-level vote as a variant** (ROVER-style; cancelled by the owner on 2026-12-16,
+     D125). The panel vote picks one whole candidate,
      so oracle@8 bounds it; a word-level vote aligns the voters' transcripts into slots and keeps
      each slot's majority, so it can join one candidate's fix to another's. Align and vote on
      folded tokens (`fold.py`, as every comparison), and write the winning token as its voter
@@ -349,7 +353,7 @@ develop D and are retired with it (list at the end). The `donor="clip"` mixer an
   - `09_Report` prints the crosstalk and number blocks only; the confusion table and the
     attribution card are on the Models page.
 
-## G. Vocabulary at decode time, and the low-risk fold rules (G1 closed, G2 open)
+## G. Vocabulary at decode time, and the low-risk fold rules (G1 closed, G2 out of scope)
 
 Both come from the 2026-09-27 benchmark error anatomy (findings.md, *Public Nepali benchmarks, the
 error anatomy, and weight blending*). The owner parked them for later.
@@ -460,6 +464,8 @@ val.
 
 ### G2. Low-risk fold rules
 
+**Out of scope from 2026-12-16 (D125).** Kept as planned in case the paper needs it.
+
 **Why.** On the public sets about 0.65 of the fine-tuned model's 1.18 points of number errors are
 the same number written another way (0.46 on our gold on 2026-09-27). It changes the measurement,
 not the model. The owner's call: the long tail of number formats is not worth chasing for that, so
@@ -485,7 +491,7 @@ plain WER, for every system alike. Each new rule is a `RULEBOOK` entry with its 
 counterexamples (D112). The Nepali ordinals (`-औँ`, `प्रथम`) landed in fold-v4; the
 Devanagari spelling pairs are now tier-4 tags, still never folded.
 
-## H. Data dosing on Flex: hours against voices (added 2026-10-20)
+## H. Data dosing on Flex: hours against voices (added 2026-10-20; final scope item 1)
 
 **Why.** The only learning curve (findings.md, *Learning curve: more of the same data does not
 help*, 2026-09-13) was one draw at 4.6, 9.3 and 18.3 h with 27 recurring voices. Val was flat and
@@ -527,7 +533,10 @@ saturated. If voices pay and hours do not, the corpus advice is to hunt voices, 
 **Cost.** Five runs of 03a's length (two curves of three points, sharing one, plus the repeat).
 A new Flex notebook generated from a builder like 03a–03e (D105), with a smoke switch.
 
-## I. The commercial recognisers on the public sets (added 2026-10-20)
+## I. The commercial recognisers on the public sets (added 2026-10-20; out of scope, D125)
+
+**Out of scope from 2026-12-16 (D125).** The paper makes no claim that Flex matches or beats the
+commercial recognisers; if it ever needs one, this is how it would be measured.
 
 **Why.** Gold cannot compare Flex with Scribe v2, MAI Transcribe 2 and Gemini 3.8 Flash: its
 reference is their fusion (D74), edited on 3 of 1,170 verified labels, so a recogniser's gold WER
@@ -562,7 +571,14 @@ sentences or videos, as in 08). With them the cost term: dollars per audio hour 
 
 **Feeds.** B step 6's public-set council variant, and the paper's comparison table.
 
-## J. WER at code-switch points (added 2026-10-20)
+## J. WER at code-switch points and by word rarity (added 2026-10-20; final scope item 2)
+
+**Scope (2026-12-16).** Two analyses, both reading stored transcripts, no decoding: the
+switch-point block below, and a reading of the word-rarity tables D123 already produces for every
+model (`evalkit`'s `rarity` block, backfilled 2026-10-08). The rarity half is analysis, not new
+code: per model and set, where in the buckets the errors sit, as S/D/I, plain per-bucket WER
+against the labels, never framed as a gap to the teacher. The two meet in J's confound control,
+switch words within each rarity bucket.
 
 **The question.** Do recognisers err more at a language switch than away from one? It is the
 result most specific to code-switching that nothing here has measured yet, and it ties the ASR
@@ -592,7 +608,10 @@ the set's WER: a breakdown never changes a WER (D110).
 transcripts and labels (the error rows alone lack the correct words for a denominator), and shown
 by `09_Report`.
 
-## K. A smaller Flex: the same encoder, a cut-down decoder (added 2026-10-20)
+## K. A smaller Flex: the same encoder, a cut-down decoder (added 2026-10-20; out of scope, D125)
+
+**Out of scope as its own experiment from 2026-12-16 (D125).** It is one form of model surgery,
+so it survives as a candidate under N.
 
 From `custom-arch.md` §1 (the file was deleted on 2026-10-20; its text is in git history), the
 one idea in it that did not depend on diarization.
@@ -625,7 +644,75 @@ cost term: ms per token and RTF on the GPU and on the CPU playground (int8, the 
 and model size. The result is a curve of decoder layers against WER and speed, not a winner; a
 student that clears B's bar at a fraction of the decode time is the one worth importing.
 
+## L. Catastrophic forgetting in Indic Transcribe Flex (added 2026-12-16; final scope item 3)
+
+**The question.** What did fine-tuning on Nepanglish cost Flex on what it could already do?
+
+**What is already measured.** On the five public Nepali sets the 2026-09-17 fine-tune was about a
+point worse than base Flex (folded; findings.md, *Public Nepali benchmarks, the error anatomy, and
+weight blending*), and WiSE-FT blending recovered it; the teacher is blend-075 for that reason.
+03b scores every Flex run on those sets. That is forgetting *within Nepali*, on read speech.
+
+**What is not.** Flex is a multilingual Indic model, and nothing has scored the fine-tune on the
+languages it was never shown here: Hindi and the other Indic languages it supports, and English
+spoken on its own. Nor whether forgetting is in the encoder (hearing) or the decoder (writing),
+which N could act on.
+
+**Sketch, to be fixed with the owner before any run.**
+- Base Flex, the vanilla fine-tune (a = 1) and the teacher (blend-075) on a small held-out test
+  set per language Flex claims, from the same public sources as the Nepali sets where they exist
+  (FLEURS covers most), each scored with that language's own normalisation, paired against base,
+  intervals by speaker or sentence.
+- The forgetting curve along the blend axis is already free: a = 0, 0.25, 0.5, 0.75, 1 are
+  rebuilt in seconds, so each language gets a curve, not a point.
+- Which languages, and how many clips each, decide the cost: one decode of every model per set,
+  no training.
+
+## M. Measuring script confusion (added 2026-12-16; final scope item 4)
+
+**Status: a vague idea that needs exploring before it is designed.** Recorded so the exploration
+starts from what the harness already knows.
+
+**The idea.** A model can hear the right word and write it in the wrong script: English written in
+Devanagari (`active` → `एक्टिभ`, which the removed Vertex recogniser did; `टिम`/`team`), or Nepali
+romanised. Folded WER forgives exactly this (`fold.py` joins the two spellings), and raw WER
+charges it as a substitution, so neither says how often it happens.
+
+**Where to start looking.**
+- The error rows already carry each side's script (`fold.script`, with `mix` for a word that
+  switches inside itself) and both sides romanized: a substitution whose sides differ in script
+  but agree once romanized is a candidate script confusion.
+- The gap between raw and folded WER is an upper bound, because it also holds every other fold
+  (numbers, colloquial forms, spacing). `which_rule` can attribute the gap to the
+  transliteration rule alone.
+- Open questions: is a confusion a property of a word, a model or a speaker; does it cluster at
+  switch points (J); does fine-tuning move it (L); and what the labels' own convention is where
+  they mix both scripts (fold-v3's caveat).
+
+## N. Model surgery (added 2026-12-16; final scope item 5)
+
+**Status: a vague idea that needs exploring before it is designed.** Nothing is chosen.
+
+**Candidates already on the page**, as starting points for the exploration rather than a plan:
+- **Cut the decoder** (K): keep Flex's encoder, keep 2–4 of its 24 decoder layers, distil with
+  the teacher's per-token probabilities. Flex's decode time is in its decoder.
+- **Blend or transplant by part**: WiSE-FT blended every tensor with one `a`; blending the encoder
+  and decoder at different ratios, or grafting the fine-tuned encoder onto base's decoder, would
+  say which half carries the Nepanglish gain and which the forgetting (L).
+
+Whatever it becomes is scored like every Flex run: gold and val, folded and raw, S/D/I, the public
+sets and the rarity block, with the cost term (RTF on GPU and CPU, model size).
+
 ## Retired items
+
+**Retired 2026-12-16 (D125).** Out of the final scope; their sections stay above so citations
+resolve:
+
+- **B step 6 — the council**, rerun once every student was in, and **its word-level
+  (ROVER-style) vote**, cancelled by the owner.
+- **I — the commercial recognisers on the public sets.**
+- **K — the smaller Flex**, as an experiment of its own; a candidate under N.
+- **06b** and **G2 — the low-risk fold rules.**
 
 **Retired 2026-10-20 (D124).** The owner closed overlapped speech and the diarizer for this
 project. Code comments and other documents still cite these sections:

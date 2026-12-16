@@ -527,12 +527,27 @@ largest remaining error (17% at 5–15% overlap, 29% above).
   a Flex with a cut-down decoder, became roadmap K.
 - **Kept as they are:** ingest's diarization (D79) and the speaker turns as automatic metadata
   (D100); the D98/D99 code, which nothing uses now; `augment.py`'s crosstalk mixer.
-- **What is left, in the owner's order:** data dosing on Flex, hours against voices (roadmap H);
-  the council once every student is in, with a word-level vote as a variant and no commercial
-  voter on val or gold (B step 6); the three commercial recognisers on the public sets, the only
-  references they did not write (I); WER at code-switch points (J); a smaller Flex distilled
-  with the teacher's per-token probabilities (K). Still open from before: 07b,
-  06b and the low-risk fold rules (G2).
+- **What was left** is superseded by D125's final scope.
 
 **Reversal:** cheap in code, nothing was deleted. Reopening D or F needs a new decision entry and
 the sections restored from git history.
+
+## D125 — The final scope: dosing, switch points and rarity, forgetting, script confusion, model surgery
+
+On 2026-12-16 the owner fixed the last experiments before the paper is written, and said nothing
+else would be added:
+
+1. data dosing on Indic Transcribe Flex, hours against voices (roadmap H);
+2. analytics of WER at code-switch points and by word rarity (J, reading D123's tables);
+3. a test for catastrophic forgetting in Flex (L);
+4. a way to measure script confusion (M), still to be explored;
+5. model surgery (N), still to be explored.
+
+- **Cancelled:** the word-level, ROVER-style vote that was B step 6's variant.
+- **Out of scope:** the rest of B step 6 (the council rerun), the commercial recognisers on the
+  public sets (I), the smaller Flex as an experiment of its own (K, now a candidate under N), 06b
+  and the low-risk fold rules (G2). This narrows D124's list; D124's retirement of overlapped
+  speech and the diarizer stands.
+
+**Reversal:** cheap. Nothing was built for the dropped items and their sections remain in the
+roadmap; reopening one needs a new entry.
