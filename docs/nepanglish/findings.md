@@ -38,6 +38,66 @@ until 2026-09-15, `fold-v2` (D84) until 2026-09-17, `fold-v3` (D89) until 2026-1
 
 ---
 
+## Code-switch points are not where recognisers fail (2026-12-21)
+
+Task 2 (D125): do recognisers err more at a language switch than away from one? Measured on
+every run 09_Report reads (27: the Flex runs, the seven students at both stages and the 03c
+stages), on gold, val and nepali_cs, fold-v4, from the stored error rows (D126: a word is at a
+switch when the word just before or after it is in the other script). Folded WER against the
+labels, with S/D/I.
+
+**How much of the speech is at a switch.** A third of the words on every set: gold 34%, val 34%,
+nepali_cs 32%. Nepali at a switch is 19% of gold's words, English at a switch 15%.
+
+**The headline, within clips.** The plain switch-minus-away gap mixes clips: on val it is −6.6
+points for the teacher's Nepali words, but most of that is that all-Nepali stretches come from
+other speakers and episodes than mixed ones. The reading is therefore made within clips: only
+clips that hold both a switch word and an away word of the same language, episode-resampled.
+
+| Set | Language | Runs where switch words are easier | Interval below 0 | Interval above 0 | Gap, median (range) |
+|---|---|---|---|---|---|
+| gold | Nepali | 27 of 27 | 14 | 0 | −2.05 (−7.37 to −1.00) |
+| gold | English | 20 of 27 | 3 | 0 | −0.53 (−7.75 to +1.61) |
+| val | Nepali | 27 of 27 | 27 | 0 | −1.66 (−5.72 to −1.29) |
+| val | English | 25 of 27 | 8 | 0 | −1.53 (−11.16 to +1.63) |
+| nepali_cs | Nepali | 1 of 19 | 0 | 2 | +1.22 (−1.20 to +3.36) |
+| nepali_cs | English | 17 of 19 | 3 | 0 | −1.73 (−10.00 to +1.61) |
+
+The teacher (blend-075), within clips: gold Nepali 9.67 at a switch vs 11.09 away, −1.41
+[−3.20, +0.37]; val Nepali 4.42 vs 5.85, −1.43 [−2.40, −0.49]; nepali_cs Nepali 8.68 vs 7.54,
++1.14 [−1.27, +2.76].
+
+- **On this corpus's own speech, words at a switch are not harder; Nepali ones are easier.** Every
+  model, every stage, on both splits. No interval anywhere says a switch costs anything on gold or
+  val.
+- **Not rarity.** Within each word-rarity bucket (D123), the teacher's English at a switch beats
+  English inside an English run in all five buckets, on gold and on val. Nepali at a switch is
+  better in four of five buckets on val; on gold its advantage is in the 100+ bucket, which holds
+  82% of its words (8.17 vs 9.02), while the three rarest buckets are about a point worse on a
+  few hundred words each.
+- **Not crosstalk.** The same direction holds on clips without crosstalk (teacher, gold, English
+  −0.98 → clean −2.61; val Nepali −3.82 → clean −3.08, before the within-clip control).
+- **The one positive gap is small, uncertain, and mostly convention.** On nepali_cs, Nepali words
+  beside an English word score about a point worse in 18 of 19 runs, but only 2 intervals clear
+  zero. The teacher's errors there are writing conventions, not mishearing: genitive agreement
+  after an English verb (`गर्नका` written `गर्नको`, gar-na-ka/ko, ×18 among 390 substitutions), the
+  numeral classifier (`वटा` → `दुईटा` or `दुइटा`, ×18), and insertions of spoken notation in a set read from
+  maths and science text (`plus` ×41, `to`, `dot`, `equal`, `into`, `माइनस`; 499 insertions in
+  switch gaps). The labels of nepali_cs write symbols the models spell out (G2, the maths-symbol
+  fold, was retired by D125).
+
+**What it means for the paper.** Code-switching itself is not an error source for these models
+on conversational Nepanglish: the error budget is elsewhere (rare words, crosstalk; findings
+2026-09-27, 2026-10-02). Why Nepali words next to English are easier is not measured; the likely
+reason, untested, is that they are mostly postpositions and light verbs (`मा`, `गर्ने`, `को`) whose
+form the English word before them predicts.
+
+Reproduce: `breakdown.switch` in every run's metrics on the hub (`scripts/backfill_switch_points.py`,
+2026-12-21), tabled by 09_Report. The within-clip comparison above was a one-off read of the
+error files and is not in the block; the block's own gap is the plain one.
+
+---
+
 ## Teacher labels help a CTC head more than an LLM decoder (2026-10-26)
 
 Does the recipe's second stage (the teacher's 79.5 h of pseudo-labels, mixed half and half with

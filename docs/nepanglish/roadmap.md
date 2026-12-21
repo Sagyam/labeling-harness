@@ -20,7 +20,7 @@ is added. Each keeps the letter it had before 2026-12-16, so earlier citations s
 | Task | Letter | What | State |
 |---|---|---|---|
 | 1 | H | Data dosing on Indic Transcribe Flex: hours against voices | designed |
-| 2 | J | WER at code-switch points and by word rarity | switch-point block built (D126) and backfilled; reading next |
+| 2 | J | WER at code-switch points and by word rarity | switch points read (findings 2026-12-21): no switch penalty; rarity half next |
 | 3 | L | Catastrophic forgetting in Flex | sketched; the owner fixes the design |
 | 4 | M | Measuring script confusion | a vague idea; explore first |
 | 5 | N (and K) | Model surgery, starting with a cut-down decoder | a vague idea; explore first |
@@ -111,17 +111,16 @@ the set's WER: a breakdown never changes a WER (D110).
 as `breakdown.switch` and tabled by `09_Report` on gold, val and nepali_cs: each region's WER with
 S/D/I, each language against itself, the clean bucket, the rarity split, and the gap (switch minus
 away) with an episode-resampled interval. It reads only the error rows, which hold every aligned
-pair, matches included, so they are the whole denominator. All 26 report runs gained it on
+pair, matches included, so they are the whole denominator. All 27 report runs gained it on
 2026-12-21 (`scripts/backfill_switch_points.py`); the harness copy on the dataset carries it.
 
-**First look** (folded WER, Flex runs): on gold, words
-at a switch are no worse than words away from one (teacher 10.13 vs 11.22, gap −1.10 [−3.18,
-+0.81]); on nepali_cs they are worse (12.31 vs 10.28, +2.03 [−0.34, +3.61]; clean clips +2.35
-[+0.62, +3.47]). Not a finding until the rarity split is read. Read the per-language gaps, not
-the overall one: on gold the conformer students' overall gap is positive while both languages'
-are negative, because the switch region holds more English, which every model gets wrong more
-often. On near-monolingual public sets (indicvoices) the English cells rest on a handful of
-words and are meaningless.
+**Read (2026-12-21; findings.md, *Code-switch points are not where recognisers fail*).** No
+switch penalty: within clips, Nepali words at a switch are easier than Nepali away on gold and
+val for all 27 runs, and nepali_cs's small positive gap is mostly its writing conventions. Read
+the per-language, within-clip gaps, never the block's plain overall gap: the switch region holds
+more English, and all-Nepali stretches come from other speakers. On near-monolingual public sets
+(indicvoices) the English cells rest on a handful of words and are meaningless. What is left of
+task 2 is its rarity half: reading each model's D123 table.
 
 ## Task 3 (L). Catastrophic forgetting in Indic Transcribe Flex
 
