@@ -330,6 +330,17 @@ def add_rarity(out: Path, word_counts: Path) -> dict[str, dict]:
     """Add the rarity block to a finished run's breakdowns, from its error files: each
     `harness/errors/<set>.parquet` is read, and `<split>_metrics.json` or `benchmarks/<set>.json`
     gains `breakdown.rarity`. Nothing is decoded or scored again. Returns {set: block}."""
+    return _add_block(out, "rarity", lambda errors: rarity(errors, word_counts), print_rarity)
+
+
+def _add_block(
+    out: Path,
+    key: str,
+    make: Callable[[Path], dict[str, Any] | None],
+    show: Callable[[str, Mapping[str, Any] | None], None],
+) -> dict[str, dict]:
+    """Add `breakdown.<key>`, made from each of a finished run's error files, to the summary
+    beside it; stops at the first file `make` returns None for. Returns {set: block}."""
     out = Path(out)
     added = {}
     for errors in sorted((out / "harness" / "errors").glob("*.parquet")):
@@ -340,14 +351,14 @@ def add_rarity(out: Path, word_counts: Path) -> dict[str, dict]:
         if not summary.exists():
             print(f"{name}: an error file but no {summary.name}; left as it is")
             continue
-        block = rarity(errors, word_counts)
+        block = make(errors)
         if block is None:
             break
         data = json.loads(summary.read_text("utf-8"))
-        data["breakdown"] = {**(data.get("breakdown") or {}), "rarity": block}
+        data["breakdown"] = {**(data.get("breakdown") or {}), key: block}
         summary.write_text(json.dumps(data, indent=1, ensure_ascii=False))
         added[name] = block
-        print_rarity(name, block)
+        show(name, block)
     return added
 
 
