@@ -594,3 +594,32 @@ def test_an_insertion_with_no_reference_beside_it_is_in_no_region_but_other(
     found = switch_points(next(tmp_path.glob("*.parquet")))
     assert _cell(found["regions"], region="other")["errors"] == 1
     assert found["ref_words"] == 0
+
+
+def test_switch_points_give_the_gap_between_switch_and_away_with_an_interval(
+    tmp_path: Path,
+) -> None:
+    """Switch minus away, in points, for all words and within each language, the interval from
+    resampling the set's own unit (``group``) as every other block does."""
+    from app.services.error_store import switch_points
+
+    _file(tmp_path, "r", "gold", _switch_clips(), name="gold.parquet")
+    found = switch_points(tmp_path / "gold.parquet")
+    gap = found["gap"]
+    assert set(gap) == {"all", "dev", "lat"}
+    point, low, high = gap["all"]
+    assert point == pytest.approx(40.0 - 25.0)
+    assert low <= point <= high
+    assert gap["dev"][0] == pytest.approx(0.0 - 25.0)
+    # No English word is away from a switch: there is nothing to compare English with.
+    assert gap["lat"] is None
+    assert found["clean"]["gap"]["all"][0] == pytest.approx(40.0 - 20.0)
+
+
+def test_a_switch_gap_from_one_group_has_no_interval(tmp_path: Path) -> None:
+    from app.services.error_store import switch_points
+
+    clips = [{**c, "group": "g1"} for c in _switch_clips()]
+    _file(tmp_path, "r", "gold", clips, name="gold.parquet")
+    point, low, high = switch_points(tmp_path / "gold.parquet")["gap"]["all"]
+    assert point == pytest.approx(15.0) and (low, high) == (None, None)

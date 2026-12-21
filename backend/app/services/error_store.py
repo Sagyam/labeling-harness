@@ -567,6 +567,7 @@ def rarity(path: Path, counts: Mapping[str, int]) -> dict[str, Any]:
 class _SwitchItem:
     """One reference word (``word``) or one insertion, and the error it carries, if any."""
 
+    group: str
     region: str
     language: str
     bucket: str | None
@@ -587,7 +588,8 @@ def _switch_items(path: Path, counts: Mapping[str, int] | None) -> list[_SwitchI
         return None if counts is None else rarity_bucket(counts.get(spelling_key(word), 0))
 
     rows = _query(
-        f"SELECT clip_id, kind, ref, hyp, overlap_bucket FROM {_source(path)} ORDER BY clip_id, pos"
+        f'SELECT clip_id, "group", kind, ref, hyp, overlap_bucket FROM {_source(path)} '
+        "ORDER BY clip_id, pos"
     )
     by_clip: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for r in rows:
@@ -595,6 +597,7 @@ def _switch_items(path: Path, counts: Mapping[str, int] | None) -> list[_SwitchI
     items: list[_SwitchItem] = []
     for clip_rows in by_clip.values():
         clean = clip_rows[0]["overlap_bucket"] == "none"
+        group = clip_rows[0]["group"]
         words = [w for r in clip_rows for w in r["ref"]]
         regions = switch_regions(words)
         at = 0  # the index of the next reference word
@@ -605,14 +608,20 @@ def _switch_items(path: Path, counts: Mapping[str, int] | None) -> list[_SwitchI
                 (word,) = r["hyp"][:1]
                 items.append(
                     _SwitchItem(
-                        _gap_region(before, after), script(word), bucket(word), clean, False, "ins"
+                        group,
+                        _gap_region(before, after),
+                        script(word),
+                        bucket(word),
+                        clean,
+                        False,
+                        "ins",
                     )
                 )
                 continue
             error = r["kind"] if r["kind"] in ("sub", "del") else None
             for word in r["ref"]:
                 items.append(
-                    _SwitchItem(regions[at], script(word), bucket(word), clean, True, error)
+                    _SwitchItem(group, regions[at], script(word), bucket(word), clean, True, error)
                 )
                 at += 1
     return items
@@ -636,6 +645,32 @@ def _switch_rates(items: Sequence[_SwitchItem], total: int) -> dict[str, Any]:
     }
 
 
+def _switch_gap(items: Sequence[_SwitchItem]) -> list[float | None] | None:
+    """Switch minus away in points, ``[gap, low, high]``, the interval from resampling ``group``
+    (``None`` bounds with fewer than two groups); ``None`` when either region has no words."""
+    totals: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
+    for i in items:
+        if i.region not in ("switch", "away"):
+            continue
+        t = totals[i.group]
+        k = 0 if i.region == "switch" else 2
+        t[k] += i.error is not None
+        t[k + 1] += i.word
+    if not totals:
+        return None
+
+    def gap(groups: Sequence[str]) -> float:
+        s = [sum(totals[g][k] for g in groups) for k in range(4)]
+        return _rate(s[0], s[1]) - _rate(s[2], s[3])
+
+    every = list(totals)
+    if not all(sum(totals[g][k] for g in every) for k in (1, 3)):
+        return None
+    if len(totals) < 2:
+        return [gap(every), None, None]
+    return [gap(every), *_percentiles([gap(draw) for draw in _draws(sorted(totals))])]
+
+
 def _switch_block(items: Sequence[_SwitchItem]) -> dict[str, Any]:
     total = sum(i.word for i in items)
 
@@ -650,6 +685,8 @@ def _switch_block(items: Sequence[_SwitchItem]) -> dict[str, Any]:
             for lang in LANGUAGES
             for r in ("switch", "away")
         ],
+        "gap": {"all": _switch_gap(items)}
+        | {lang: _switch_gap(cell(language=lang)) for lang in LANGUAGES},
     }
 
 
@@ -665,7 +702,9 @@ def switch_points(path: Path, counts: Mapping[str, int] | None = None) -> dict[s
 
     ``by_language`` compares each language with itself -- English at a switch with English
     inside an English run -- so being English is not read as being at a switch; an insertion's
-    language is the inserted word's. ``clean`` repeats both on clips without crosstalk. With
+    language is the inserted word's. ``gap`` is switch minus away in points, for all words and
+    within each language, with an interval from resampling ``group`` as every other block does.
+    ``clean`` repeats all three on clips without crosstalk. With
     ``counts`` (the training corpus's word counts, D123), ``by_rarity`` splits ``by_language``
     within each rarity bucket, a deletion's and substitution's bucket being its reference word's
     and an insertion's the inserted word's.
