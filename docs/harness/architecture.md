@@ -132,7 +132,8 @@ a base model on the clips both scored, the set's own unit resampled:
   reference word whose next word is in the other script), away from one, and on numbers and
   two-script words, which sum to the set's WER; each language against itself, the clean bucket,
   the rarity split, and the gap (switch minus away) with an interval from resampling the set's
-  unit. Written as `breakdown.switch`.
+  unit, both plain and within the clips that hold both regions (`within`, the one 09_Report
+  leads with, since it holds the speaker). Written as `breakdown.switch`.
 
 `09_Report` prints the first two per run and set, each run's WER by word rarity as one table
 (a row per bucket, a column per set), and the switch-point gaps on gold, val and nepali_cs; the

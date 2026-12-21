@@ -574,6 +574,12 @@ fixed the definitions on 2026-12-21.
   a switch against English inside an English run), the same on clips without crosstalk, and,
   given the training counts, within each rarity bucket. The headline is the gap, switch minus away
   in points, with an interval from resampling the set's own unit, as every other block.
+- **The gap that is read is the within-clip one** (owner, 2026-12-21): Nepali against Nepali and
+  English against English, on the clips that hold the language both at a switch and away from
+  one, so the speaker and the recording are held. The plain gap also compares one clip's words
+  with another's, and all-Nepali stretches are often other speakers: on val the teacher's plain
+  Nepali gap was −6.6 points and its within-clip gap −1.4. The block keeps both (`gap`,
+  `within`), and 09_Report leads with `within`.
 - **Computed from the error rows.** The rows hold every aligned pair, matches included, so they
   are the whole denominator; nothing is decoded again, the miner version is unchanged, and a
   finished run gains the block by `scripts/backfill_switch_points.py`.

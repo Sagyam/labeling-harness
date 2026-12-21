@@ -52,49 +52,61 @@ nepali_cs 32%. Nepali at a switch is 19% of gold's words, English at a switch 15
 **The headline, within clips.** The plain switch-minus-away gap mixes clips: on val it is −6.6
 points for the teacher's Nepali words, but most of that is that all-Nepali stretches come from
 other speakers and episodes than mixed ones. The reading is therefore made within clips: only
-clips that hold both a switch word and an away word of the same language, episode-resampled.
+clips that hold the language both at a switch and away from one, episode-resampled (D126,
+`within` in the block). Clean is the same on clips without crosstalk; nepali_cs's crosstalk is
+measured for 5 of its 19 runs only.
 
-| Set | Language | Runs where switch words are easier | Interval below 0 | Interval above 0 | Gap, median (range) |
-|---|---|---|---|---|---|
-| gold | Nepali | 27 of 27 | 14 | 0 | −2.05 (−7.37 to −1.00) |
-| gold | English | 20 of 27 | 3 | 0 | −0.53 (−7.75 to +1.61) |
-| val | Nepali | 27 of 27 | 27 | 0 | −1.66 (−5.72 to −1.29) |
-| val | English | 25 of 27 | 8 | 0 | −1.53 (−11.16 to +1.63) |
-| nepali_cs | Nepali | 1 of 19 | 0 | 2 | +1.22 (−1.20 to +3.36) |
-| nepali_cs | English | 17 of 19 | 3 | 0 | −1.73 (−10.00 to +1.61) |
+| Set | Language | Clips | Runs where switch words are easier | Interval below 0 | Interval above 0 | Gap, median (range) |
+|---|---|---|---|---|---|---|
+| gold | Nepali | all | 27 of 27 | 14 | 0 | −2.05 (−7.37 to −1.00) |
+| gold | Nepali | clean | 15 of 27 | 6 | 0 | −0.41 (−5.82 to +0.51) |
+| gold | English | all | 20 of 27 | 3 | 0 | −0.53 (−7.75 to +1.61) |
+| gold | English | clean | 24 of 27 | 5 | 0 | −1.50 (−8.95 to +0.80) |
+| val | Nepali | all | 27 of 27 | 27 | 0 | −1.66 (−5.72 to −1.29) |
+| val | Nepali | clean | 27 of 27 | 21 | 0 | −1.22 (−4.76 to −0.84) |
+| val | English | all | 25 of 27 | 8 | 0 | −1.53 (−11.16 to +1.63) |
+| val | English | clean | 25 of 27 | 5 | 0 | −1.00 (−11.52 to +2.32) |
+| nepali_cs | Nepali | all | 1 of 19 | 0 | 2 | +1.22 (−1.20 to +3.36) |
+| nepali_cs | Nepali | clean | 0 of 5 | 0 | 3 | +1.74 (+1.10 to +2.80) |
+| nepali_cs | English | all | 17 of 19 | 3 | 0 | −1.73 (−10.00 to +1.61) |
+| nepali_cs | English | clean | 5 of 5 | 0 | 0 | −1.85 (−1.95 to −0.96) |
 
-The teacher (blend-075), within clips: gold Nepali 9.67 at a switch vs 11.09 away, −1.41
-[−3.20, +0.37]; val Nepali 4.42 vs 5.85, −1.43 [−2.40, −0.49]; nepali_cs Nepali 8.68 vs 7.54,
-+1.14 [−1.27, +2.76].
+The teacher (blend-075), Nepali within clips: gold 9.67 at a switch vs 11.09 away, −1.41
+[−3.20, +0.37], clean +0.22 [−1.01, +1.31]; val 4.42 vs 5.85, −1.43 [−2.40, −0.49], clean −0.94
+[−1.67, +0.03]; nepali_cs 8.68 vs 7.54, +1.14 [−1.27, +2.76], clean +1.22 [−0.20, +2.46].
 
-- **On this corpus's own speech, words at a switch are not harder; Nepali ones are easier.** Every
-  model, every stage, on both splits. No interval anywhere says a switch costs anything on gold or
-  val.
+- **On this corpus's own speech, a switch costs nothing.** Not one interval on gold or val, of
+  216 (27 runs, two sets, two languages, all and clean clips), says words at a switch are harder.
+- **Where it goes further, it says they are easier.** On val, Nepali words beside English are
+  easier in every run, clean clips included (21 of 27 intervals below zero). On gold the Nepali
+  advantage is mostly a crosstalk effect: on clean gold it shrinks to a median −0.41 and the
+  teacher's is +0.22. English at a switch is easier than English inside an English run on both
+  splits, clean or not, in most runs.
 - **Not rarity.** Within each word-rarity bucket (D123), the teacher's English at a switch beats
   English inside an English run in all five buckets, on gold and on val. Nepali at a switch is
   better in four of five buckets on val; on gold its advantage is in the 100+ bucket, which holds
   82% of its words (8.17 vs 9.02), while the three rarest buckets are about a point worse on a
   few hundred words each.
-- **Not crosstalk.** The same direction holds on clips without crosstalk (teacher, gold, English
-  −0.98 → clean −2.61; val Nepali −3.82 → clean −3.08, before the within-clip control).
-- **The one positive gap is small, uncertain, and mostly convention.** On nepali_cs, Nepali words
-  beside an English word score about a point worse in 18 of 19 runs, but only 2 intervals clear
-  zero. The teacher's errors there are writing conventions, not mishearing: genitive agreement
-  after an English verb (`गर्नका` written `गर्नको`, gar-na-ka/ko, ×18 among 390 substitutions), the
-  numeral classifier (`वटा` → `दुईटा` or `दुइटा`, ×18), and insertions of spoken notation in a set read from
-  maths and science text (`plus` ×41, `to`, `dot`, `equal`, `into`, `माइनस`; 499 insertions in
-  switch gaps). The labels of nepali_cs write symbols the models spell out (G2, the maths-symbol
-  fold, was retired by D125).
+- **nepali_cs is the exception, and mostly convention.** There Nepali words beside an English
+  word score 1–2 points worse: 18 of 19 runs, but only 2 intervals clear zero on all clips; on
+  clean clips 3 of the 5 measured runs clear it (base +2.80 [+1.39, +3.99]). The teacher's errors
+  there are writing conventions more than mishearing: genitive agreement after an English verb
+  (`गर्नका` written `गर्नको`, gar-na-ka/ko, ×18 among 390 substitutions), the numeral classifier
+  (`वटा` → `दुईटा` or `दुइटा`, ×18), and insertions of spoken notation in a set read from maths and
+  science text (`plus` ×41, `to`, `dot`, `equal`, `into`, `माइनस`; 499 insertions in switch
+  gaps). The labels of nepali_cs write symbols the models spell out (G2, the maths-symbol fold,
+  was retired by D125). nepali_cs's English words show no penalty.
 
 **What it means for the paper.** Code-switching itself is not an error source for these models
 on conversational Nepanglish: the error budget is elsewhere (rare words, crosstalk; findings
-2026-09-27, 2026-10-02). Why Nepali words next to English are easier is not measured; the likely
-reason, untested, is that they are mostly postpositions and light verbs (`मा`, `गर्ने`, `को`) whose
-form the English word before them predicts.
+2026-09-27, 2026-10-02). The one set where Nepali words beside English score worse is read from
+maths and science text, and its extra errors are mostly how the set writes things. Why Nepali
+words next to English are easier on val is not measured; the likely reason, untested, is that
+they are mostly postpositions and light verbs (`मा`, `गर्ने`, `को`) whose form the English word
+before them predicts.
 
-Reproduce: `breakdown.switch` in every run's metrics on the hub (`scripts/backfill_switch_points.py`,
-2026-12-21), tabled by 09_Report. The within-clip comparison above was a one-off read of the
-error files and is not in the block; the block's own gap is the plain one.
+Reproduce: `breakdown.switch.within` (and `.clean.within`) in every run's metrics on the hub
+(`scripts/backfill_switch_points.py`, 2026-12-21), tabled by 09_Report.
 
 ---
 
