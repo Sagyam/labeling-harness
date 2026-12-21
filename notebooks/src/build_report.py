@@ -374,6 +374,61 @@ if not rarity:
     print("no run has a rarity block")
 """
 
+SWITCH_NOTE = """
+## WER at code-switch points (task 2)
+
+Does a model err more where the speaker switches language than away from a switch? A word's
+language is its script (Devanagari or Latin), and a reference word is at a switch when the word
+just before or after it is in the other script; a number, or a word in both scripts, is in
+neither region. A substitution and a deletion are their reference word's, an insertion the gap's
+it falls in, so the regions' errors are the set's: a breakdown never changes a WER. Each region's
+WER is per 100 of its own reference words, scored against the set's labels.
+
+The gap is switch minus away, in points, with a 95% interval from resampling the set's own unit
+(episodes on gold and val). English is also compared with English and Nepali with Nepali, so
+being English is not read as being at a switch, and the whole is repeated on clips without
+crosstalk. nepali_cs is the only public set with much switching. A run scored before the block
+existed has none until `scripts/backfill_switch_points.py` adds it.
+"""
+
+SWITCH = r"""
+SWITCH_SETS = ("gold", "val", "nepali_cs")
+
+
+def gap_cell(g):
+    if g is None:
+        return "-"
+    return f"{g[0]:+.2f}" if g[1] is None else f"{g[0]:+.2f} [{g[1]:+.2f},{g[2]:+.2f}]"
+
+
+def region_wer(block, name):
+    w = next(r for r in block["regions"] if r["region"] == name)["wer"]
+    return "-" if w is None else f"{w:.2f}"
+
+
+switch = {}
+for m in models:
+    got = {s: b["switch"] for s in SWITCH_SETS if (b := breakdowns[m["run"]].get(s)) and b.get("switch")}
+    if got:
+        switch[m["run"]] = got
+for set_name in SWITCH_SETS:
+    have = {run: got[set_name] for run, got in switch.items() if set_name in got}
+    if not have:
+        print(f"\n{set_name}: no run has a switch-point block")
+        continue
+    words = next(iter(have.values()))
+    share = next(r for r in words["regions"] if r["region"] == "switch")["share_of_words"]
+    print(f"\n{set_name}: WER at a switch and away ({100 * share:.0f}% of words at a switch); "
+          "gap = switch minus away")
+    print(f"{'model':<28}{'switch':>8}{'away':>8}{'gap':>24}{'Nepali gap':>24}{'English gap':>24}{'clean gap':>24}")
+    for run, b in have.items():
+        print(f"{label(by_run[run]):<28}{region_wer(b, 'switch'):>8}{region_wer(b, 'away'):>8}"
+              f"{gap_cell(b['gap']['all']):>24}{gap_cell(b['gap']['dev']):>24}{gap_cell(b['gap']['lat']):>24}"
+              f"{gap_cell(b['clean']['gap']['all']):>24}")
+if not switch:
+    print("no run has a switch-point block")
+"""
+
 WRITE_NOTE = """
 ## Write the report
 
@@ -410,6 +465,15 @@ for run, got in rarity.items():
     for i, bucket in enumerate(names):
         md_lines.append(f"| {bucket} | " + " | ".join(
             "—" if (c := got[s]["buckets"][i]["wer"]) is None else f"{c:.2f}" for s in columns) + " |")
+for set_name in SWITCH_SETS:
+    have = {run: got[set_name] for run, got in switch.items() if set_name in got}
+    if not have:
+        continue
+    md_lines += ["", f"WER at code-switch points, {set_name} (gap = switch minus away)", "",
+                 "| Model | Switch | Away | Gap | Nepali gap | English gap | Clean gap |", "|---|---|---|---|---|---|---|"]
+    md_lines += [f"| {label(by_run[run])} | {region_wer(b, 'switch')} | {region_wer(b, 'away')} | "
+                 f"{gap_cell(b['gap']['all'])} | {gap_cell(b['gap']['dev'])} | {gap_cell(b['gap']['lat'])} | "
+                 f"{gap_cell(b['clean']['gap']['all'])} |" for run, b in have.items()]
 for title, table in (("Step", steps), ("Pair", cross)):
     if table:
         md_lines += ["", f"| {title} | Val | Gold |", "|---|---|---|"]
@@ -422,6 +486,7 @@ report = {
     "left_out": left_out, "vs_teacher": paired, "stage_steps": steps, "cross": cross,
     "public": {run: {name: got[name][0] for name in got} for run, got in public.items()},
     "public_mean": means, "public_vs_base": vs_base, "breakdowns": breakdowns, "rarity": rarity,
+    "switch": switch,
 }
 name = distill.smoke_name(SMOKE, "report")  # a smoke run reads the real Flex folder; never overwrite its report
 out = FT / "report"
@@ -457,6 +522,8 @@ cells = nbkit.cpu(
         code(BREAKDOWN),
         md(RARITY_NOTE),
         code(RARITY),
+        md(SWITCH_NOTE),
+        code(SWITCH),
         md(WRITE_NOTE),
         code(WRITE),
     ]
