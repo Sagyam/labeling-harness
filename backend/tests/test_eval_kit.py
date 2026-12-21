@@ -766,6 +766,78 @@ def test_a_finished_run_gets_its_rarity_added_from_its_error_files(tmp_path: Pat
     assert bench["breakdown"]["rarity"] == added["indicvoices"]
 
 
+# --- code-switch points (task 2) ----------------------------------------------------------------
+
+
+def test_a_run_s_breakdown_splits_its_wer_at_code_switch_points(tmp_path: Path):
+    row = evalkit.evaluate_run(
+        tmp_path / "run", "r", splits=_splits(), decode=_decoder({"g2": "one two x four"}),
+        score=_FoldScore, card={},
+    )  # fmt: skip
+    switch = json.loads((tmp_path / "run" / "gold_metrics.json").read_text("utf-8"))["breakdown"][
+        "switch"
+    ]
+    errors = sum(r["errors"] for r in switch["regions"])
+    assert 100 * errors / switch["ref_words"] == pytest.approx(row["gold_wer"])
+    assert "by_rarity" not in switch  # no word counts, no rarity split
+
+
+def test_a_run_s_switch_points_are_split_by_rarity_given_the_word_counts(tmp_path: Path):
+    evalkit.evaluate_run(
+        tmp_path / "run", "r", splits=_splits(), decode=_decoder({}), score=_FoldScore, card={},
+        word_counts=_counts_file(tmp_path),
+    )  # fmt: skip
+    switch = json.loads((tmp_path / "run" / "val_metrics.json").read_text("utf-8"))["breakdown"][
+        "switch"
+    ]
+    assert {e["bucket"] for e in switch["by_rarity"]} == {"never", "1-9", "10-49", "50-99", "100+"}
+
+
+def test_a_public_set_s_breakdown_has_its_switch_points(tmp_path: Path, monkeypatch):
+    monkeypatch.setattr(evalkit, "load_benchmark", lambda *a, **k: _bench_rows())
+    summaries = evalkit.run_benchmarks(
+        tmp_path / "r", decode=_decoder({"iv-00002": "team x अब"}), score=_FoldScore,
+        work=tmp_path / "w", token="t", names=("indicvoices",),
+    )  # fmt: skip
+    switch = summaries["indicvoices"]["breakdown"]["switch"]
+    at = next(r for r in switch["regions"] if r["region"] == "switch")
+    assert (at["ref_words"], at["errors"]) == (2, 1)  # team गयो: गयो was replaced
+
+
+def test_a_finished_run_gets_its_switch_points_added_from_its_error_files(
+    tmp_path: Path, monkeypatch, capsys
+):
+    """The backfill: nothing decoded or scored again, only the breakdowns gain a block."""
+    out = tmp_path / "run"
+    evalkit.evaluate_run(
+        out, "r", splits=_splits(), decode=_decoder({"g2": "one two x four"}), score=_FoldScore,
+        card={},
+    )  # fmt: skip
+    monkeypatch.setattr(evalkit, "load_benchmark", lambda *a, **k: _bench_rows())
+    evalkit.run_benchmarks(
+        out, decode=_decoder({}), score=_FoldScore, work=tmp_path / "w", token="t",
+        names=("indicvoices",),
+    )  # fmt: skip
+    for summary in (out / "gold_metrics.json", out / "benchmarks" / "indicvoices.json"):
+        data = json.loads(summary.read_text("utf-8"))
+        del data["breakdown"]["switch"]  # as a run scored before the block was
+        summary.write_text(json.dumps(data))
+    before = json.loads((out / "gold_metrics.json").read_text("utf-8"))
+    capsys.readouterr()
+    added = evalkit.add_switch_points(out, _counts_file(tmp_path))
+    assert set(added) == {"gold", "val", "indicvoices"}
+    after = json.loads((out / "gold_metrics.json").read_text("utf-8"))
+    assert after["breakdown"]["switch"] == added["gold"]
+    assert "by_rarity" in added["gold"]
+    assert {k: v for k, v in after.items() if k != "breakdown"} == {
+        k: v for k, v in before.items() if k != "breakdown"
+    }
+    assert after["breakdown"]["overlap"] == before["breakdown"]["overlap"]
+    bench = json.loads((out / "benchmarks" / "indicvoices.json").read_text("utf-8"))
+    assert bench["breakdown"]["switch"] == added["indicvoices"]
+    assert "indicvoices WER at code-switch points: switch" in capsys.readouterr().out
+
+
 # --- families (D122) -----------------------------------------------------------------------------
 
 

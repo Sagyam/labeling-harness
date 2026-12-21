@@ -13,9 +13,10 @@ Every split and set also keeps its errors: each aligned word pair, classified, i
 `harness/errors/<set>.parquet` with each clip's crosstalk and SNR, and a `breakdown` beside its
 WER (crosstalk buckets, numbers, the
 most common substitutions, deletions and insertions; D110) and, given the training corpus's word
-counts, the WER within each bucket of how often a word was trained on (D123). Both come from the
-harness's own `error_mining.py` and `error_store.py`, which the dataset's `harness/` copy carries
-beside fold.py, so the Models page reads exactly what the notebook wrote.
+counts, the WER within each bucket of how often a word was trained on (D123); and the WER at
+code-switch points and away from them (task 2). All come from the harness's own
+`error_mining.py` and `error_store.py`, which the dataset's `harness/` copy carries beside
+fold.py, so the Models page reads exactly what the notebook wrote.
 
 The notebook hands in what is model-specific: `decode`, its batched decoder, and `score`,
 `ftkit.harness_scorer`, which is the harness's own fold.py. No torch here, so the rules are tested
@@ -229,8 +230,8 @@ def write_errors(
     word_counts: Path | None = None,
 ) -> dict[str, Any] | None:
     """Every aligned word pair of one split or set, classified, written to `path` (its stem is
-    the set's name); returns the file's report (blocks 1-3, and `rarity` with `word_counts`), or
-    None when nothing was written.
+    the set's name); returns the file's report (blocks 1-3, `switch`, and `rarity` with
+    `word_counts`), or None when nothing was written.
 
     A clip's alignment is the one `score.per_clip` counted, when it kept it. `overlap` and `snr`
     are a public set's measured crosstalk and speech-to-noise ratio by clip id; gold and val rows
@@ -266,6 +267,7 @@ def write_errors(
     report = store.report(Path(path))
     if word_counts is not None:
         report["rarity"] = rarity(Path(path), word_counts)
+    report["switch"] = switch_points(Path(path), word_counts)
     return report
 
 
@@ -374,6 +376,53 @@ def print_rarity(label: str, block: Mapping[str, Any] | None) -> None:
     print(f"    {label} WER by word rarity: " + " · ".join(parts))
 
 
+# --- code-switch points (task 2) ----------------------------------------------------------------
+
+
+def switch_points(errors: Path, word_counts: Path | None = None) -> dict[str, Any] | None:
+    """An error file's WER at code-switch points and away from them (`error_store.switch_points`),
+    split by word rarity too given `word_counts`; None when the harness copy predates it."""
+    kit = _miner()
+    if kit is None or not hasattr(kit[1], "switch_points"):
+        print("the dataset's harness/ predates switch points: upload the harness copy")
+        return None
+    mining, store = kit
+    counts = mining.read_counts(word_counts)[1] if word_counts is not None else None
+    return store.switch_points(Path(errors), counts)
+
+
+def add_switch_points(out: Path, word_counts: Path | None = None) -> dict[str, dict]:
+    """Add the switch-point block to a finished run's breakdowns, from its error files, as
+    `add_rarity` adds rarity: nothing is decoded or scored again. Returns {set: block}."""
+    return _add_block(
+        out, "switch", lambda errors: switch_points(errors, word_counts), print_switch
+    )
+
+
+def _gap_text(gap: Sequence[float | None] | None) -> str:
+    if gap is None:
+        return "-"
+    point, low, high = gap
+    return f"{point:+.2f}" if low is None else f"{point:+.2f} [{low:+.2f}, {high:+.2f}]"
+
+
+def print_switch(label: str, block: Mapping[str, Any] | None) -> None:
+    """The switch-point block in one line: each region's WER, then switch minus away."""
+    if not block:
+        return
+    regions = " · ".join(
+        f"{r['region']} {'-' if r['wer'] is None else format(r['wer'], '.2f')}"
+        f" ({100 * r['share_of_words']:.0f}% of words)"
+        for r in block["regions"]
+    )
+    gap = block["gap"]
+    print(
+        f"    {label} WER at code-switch points: {regions}; switch minus away "
+        f"{_gap_text(gap['all'])}, Nepali {_gap_text(gap['dev'])}, English "
+        f"{_gap_text(gap['lat'])}"
+    )
+
+
 #: A public set's measured recording conditions, each `benchmarks/<kind>/<set>.parquet`.
 CONDITIONS = ("overlap", "acoustics")
 
@@ -415,6 +464,7 @@ def print_breakdown(label: str, report: Mapping[str, Any] | None) -> None:
         f"WER without them {n['wer_without']:.2f}"
     )
     print_rarity(label, report.get("rarity"))
+    print_switch(label, report.get("switch"))
 
 
 # --- gold and val --------------------------------------------------------------------------------
