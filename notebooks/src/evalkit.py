@@ -421,6 +421,16 @@ def print_switch(label: str, block: Mapping[str, Any] | None) -> None:
         f"{_gap_text(gap['all'])}, Nepali {_gap_text(gap['dev'])}, English "
         f"{_gap_text(gap['lat'])}"
     )
+    within = block.get("within")  # absent from blocks written before it existed
+    if within:
+
+        def one(w: Mapping[str, Any] | None) -> str:
+            return "-" if w is None else f"{_gap_text(w['gap'])} ({w['clips']} clips)"
+
+        print(
+            f"    {label} switch minus away within clips: Nepali {one(within['dev'])}, "
+            f"English {one(within['lat'])}"
+        )
 
 
 #: A public set's measured recording conditions, each `benchmarks/<kind>/<set>.parquet`.

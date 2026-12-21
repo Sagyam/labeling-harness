@@ -838,6 +838,20 @@ def test_a_finished_run_gets_its_switch_points_added_from_its_error_files(
     assert "indicvoices WER at code-switch points: switch" in capsys.readouterr().out
 
 
+def test_the_switch_line_leads_with_the_within_clip_gaps_and_reads_older_blocks(capsys):
+    region = {"wer": 1.0, "share_of_words": 0.5}
+    block = {
+        "regions": [{"region": "switch", **region}, {"region": "away", **region}],
+        "gap": {"all": [-2.0, -3.0, -1.0], "dev": [-3.0, None, None], "lat": None},
+    }
+    evalkit.print_switch("val", block)  # written before `within` existed
+    assert "switch minus away -2.00 [-3.00, -1.00]" in capsys.readouterr().out
+    within = {"clips": 9, "gap": [-1.43, -2.4, -0.49]}
+    evalkit.print_switch("val", block | {"within": {"all": within, "dev": within, "lat": None}})
+    out = capsys.readouterr().out
+    assert "within clips: Nepali -1.43 [-2.40, -0.49] (9 clips), English -" in out
+
+
 # --- families (D122) -----------------------------------------------------------------------------
 
 
