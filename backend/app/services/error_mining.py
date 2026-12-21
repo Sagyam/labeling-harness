@@ -387,6 +387,34 @@ def rarity_bucket(count: int) -> str:
     return "100+"
 
 
+#: A word's language at a code-switch point (task 2): its script, as CMI reads it -- the labels
+#: write Nepali in Devanagari and English in Latin. A word in both (``queriesहरू``) or in neither
+#: (a number) has none.
+LANGUAGES = ("dev", "lat")
+#: Where a reference word stands: beside a word of the other language, beside none, or a word
+#: with no language of its own.
+SWITCH_REGIONS = ("switch", "away", "other")
+
+
+def switch_regions(words: Sequence[str]) -> list[str]:
+    """Each reference word's region (:data:`SWITCH_REGIONS`), in order.
+
+    A word is at a ``switch`` when the word just before or just after it is in the other
+    language. Only the next word counts, never one past it: a number between an English and a
+    Nepali word puts neither at a switch. A word with no language is ``other``, and gives its
+    neighbours no language to switch from.
+    """
+    langs = [script(w) for w in words]
+    out = []
+    for i, lang in enumerate(langs):
+        if lang not in LANGUAGES:
+            out.append("other")
+            continue
+        near = langs[i - 1 : i] + langs[i + 1 : i + 2]
+        out.append("switch" if any(n in LANGUAGES and n != lang for n in near) else "away")
+    return out
+
+
 def word_counts(texts: Iterable[str | None]) -> dict[str, int]:
     """How often each spelling key occurs in ``texts``, tokenized as the scorer tokenizes a
     reference, so a key here is the key of a word in an error row."""
