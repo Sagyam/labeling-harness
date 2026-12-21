@@ -115,10 +115,11 @@ pair, matches included, so they are the whole denominator. All 27 report runs ga
 2026-12-21 (`scripts/backfill_switch_points.py`); the harness copy on the dataset carries it.
 
 **Read (2026-12-21; findings.md, *Code-switch points are not where recognisers fail*).** No
-switch penalty: within clips, Nepali words at a switch are easier than Nepali away on gold and
-val for all 27 runs, and nepali_cs's small positive gap is mostly its writing conventions. Read
-the per-language, within-clip gaps, never the block's plain overall gap: the switch region holds
-more English, and all-Nepali stretches come from other speakers. On near-monolingual public sets
+switch penalty on gold or val: not one of 216 within-clip intervals says a switch costs anything,
+and on val Nepali words at a switch are easier in every run; nepali_cs's 1–2 point penalty is
+mostly its writing conventions. Read the per-language, within-clip gaps (`within`, which
+09_Report leads with), never the block's plain overall gap: the switch region holds more English,
+and all-Nepali stretches come from other speakers. On near-monolingual public sets
 (indicvoices) the English cells rest on a handful of words and are meaningless. What is left of
 task 2 is its rarity half: reading each model's D123 table.
 

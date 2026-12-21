@@ -623,3 +623,43 @@ def test_a_switch_gap_from_one_group_has_no_interval(tmp_path: Path) -> None:
     _file(tmp_path, "r", "gold", clips, name="gold.parquet")
     point, low, high = switch_points(tmp_path / "gold.parquet")["gap"]["all"]
     assert point == pytest.approx(15.0) and (low, high) == (None, None)
+
+
+def test_switch_points_give_the_gap_within_clips_that_hold_both_regions(tmp_path: Path) -> None:
+    """Within clips that hold a switch word and an away word of the language, so that who spoke
+    and how it was recorded are held: an all-Nepali clip is left out of the Nepali comparison."""
+    from app.services.error_store import switch_points
+
+    clips = [
+        # Nepali at a switch: आज, मा; away: म, छु (deleted).
+        _clip("d1", "म आज office मा छु", "म आज office मा", group="g1"),
+        # Nepali at a switch: घर, जान्छु; away: म.
+        _clip("d2", "म घर office जान्छु", "म घर office जान्छु", group="g2"),
+        # All Nepali, no switch: in the plain gap, not the within-clip one.
+        _clip("d3", "म घर जान्छु", "म घर जान्छु", group="g3"),
+    ]
+    _file(tmp_path, "r", "gold", clips, name="gold.parquet")
+    found = switch_points(tmp_path / "gold.parquet")
+    assert found["gap"]["dev"][0] == pytest.approx(0.0 - 100 / 6)
+
+    dev = found["within"]["dev"]
+    assert dev["clips"] == 2
+    assert (dev["switch_words"], dev["away_words"]) == (4, 3)
+    assert (dev["switch"], dev["away"]) == (0.0, pytest.approx(100 / 3))
+    point, low, high = dev["gap"]
+    assert point == pytest.approx(-100 / 3) and low <= point <= high
+
+    # No clip holds English both at a switch and away from one.
+    assert found["within"]["lat"] is None
+    # All words: d1 and d2 hold both regions (office is at a switch in each).
+    assert found["within"]["all"]["clips"] == 2
+    assert set(found["clean"]["within"]) == {"all", "dev", "lat"}
+
+
+def test_a_within_clip_gap_from_one_group_has_no_interval(tmp_path: Path) -> None:
+    from app.services.error_store import switch_points
+
+    _file(tmp_path, "r", "gold", _switch_clips(), name="gold.parquet")
+    dev = switch_points(tmp_path / "gold.parquet")["within"]["dev"]
+    assert dev["clips"] == 1  # only c1 holds Nepali both at a switch and away
+    assert dev["gap"] == [0.0, None, None]

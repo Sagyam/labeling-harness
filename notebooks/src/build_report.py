@@ -385,10 +385,13 @@ it falls in, so the regions' errors are the set's: a breakdown never changes a W
 WER is per 100 of its own reference words, scored against the set's labels.
 
 The gap is switch minus away, in points, with a 95% interval from resampling the set's own unit
-(episodes on gold and val). English is also compared with English and Nepali with Nepali, so
-being English is not read as being at a switch, and the whole is repeated on clips without
-crosstalk. nepali_cs is the only public set with much switching. A run scored before the block
-existed has none until `scripts/backfill_switch_points.py` adds it.
+(episodes on gold and val). Read the within-clip gaps, Nepali against Nepali and English against
+English on the clips that hold the language both at a switch and away from one: the plain gap
+also compares one clip's words with another's, and an all-Nepali stretch is often another
+speaker (on val the teacher's plain Nepali gap is −6.6 points, within clips −1.4). The plain gap
+is kept as a column, and the Nepali within-clip gap is repeated on clips without crosstalk.
+nepali_cs is the only public set with much switching. A run scored before the block existed, or
+before its within-clip gap did, shows `-` until `scripts/backfill_switch_points.py` adds it.
 """
 
 SWITCH = r"""
@@ -399,6 +402,12 @@ def gap_cell(g):
     if g is None:
         return "-"
     return f"{g[0]:+.2f}" if g[1] is None else f"{g[0]:+.2f} [{g[1]:+.2f},{g[2]:+.2f}]"
+
+
+def within_cell(block, lang, clean=False):
+    # absent from blocks written before the within-clip gap existed
+    w = ((block["clean"] if clean else block).get("within") or {}).get(lang)
+    return "-" if w is None else gap_cell(w["gap"])
 
 
 def region_wer(block, name):
@@ -419,12 +428,12 @@ for set_name in SWITCH_SETS:
     words = next(iter(have.values()))
     share = next(r for r in words["regions"] if r["region"] == "switch")["share_of_words"]
     print(f"\n{set_name}: WER at a switch and away ({100 * share:.0f}% of words at a switch); "
-          "gap = switch minus away")
-    print(f"{'model':<28}{'switch':>8}{'away':>8}{'gap':>24}{'Nepali gap':>24}{'English gap':>24}{'clean gap':>24}")
+          "gap = switch minus away; the last three within clips")
+    print(f"{'model':<28}{'switch':>8}{'away':>8}{'plain gap':>24}{'Nepali':>24}{'English':>24}{'Nepali, clean':>24}")
     for run, b in have.items():
         print(f"{label(by_run[run]):<28}{region_wer(b, 'switch'):>8}{region_wer(b, 'away'):>8}"
-              f"{gap_cell(b['gap']['all']):>24}{gap_cell(b['gap']['dev']):>24}{gap_cell(b['gap']['lat']):>24}"
-              f"{gap_cell(b['clean']['gap']['all']):>24}")
+              f"{gap_cell(b['gap']['all']):>24}{within_cell(b, 'dev'):>24}{within_cell(b, 'lat'):>24}"
+              f"{within_cell(b, 'dev', clean=True):>24}")
 if not switch:
     print("no run has a switch-point block")
 """
@@ -470,10 +479,11 @@ for set_name in SWITCH_SETS:
     if not have:
         continue
     md_lines += ["", f"WER at code-switch points, {set_name} (gap = switch minus away)", "",
-                 "| Model | Switch | Away | Gap | Nepali gap | English gap | Clean gap |", "|---|---|---|---|---|---|---|"]
+                 "| Model | Switch | Away | Plain gap | Nepali, within clips | English, within clips | Nepali, within clean clips |",
+                 "|---|---|---|---|---|---|---|"]
     md_lines += [f"| {label(by_run[run])} | {region_wer(b, 'switch')} | {region_wer(b, 'away')} | "
-                 f"{gap_cell(b['gap']['all'])} | {gap_cell(b['gap']['dev'])} | {gap_cell(b['gap']['lat'])} | "
-                 f"{gap_cell(b['clean']['gap']['all'])} |" for run, b in have.items()]
+                 f"{gap_cell(b['gap']['all'])} | {within_cell(b, 'dev')} | {within_cell(b, 'lat')} | "
+                 f"{within_cell(b, 'dev', clean=True)} |" for run, b in have.items()]
 for title, table in (("Step", steps), ("Pair", cross)):
     if table:
         md_lines += ["", f"| {title} | Val | Gold |", "|---|---|---|"]
