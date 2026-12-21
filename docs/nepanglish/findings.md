@@ -38,6 +38,108 @@ until 2026-09-15, `fold-v2` (D84) until 2026-09-17, `fold-v3` (D89) until 2026-1
 
 ---
 
+## Where the errors are by word rarity: common words on our speech, rare words on read speech (2026-12-21)
+
+Task 2's second half (D125): each model's WER within each word-rarity bucket (D123), read across
+models and sets. A bucket is how often the word occurs in what the students trained on, the
+export's human train labels plus the teacher's 21,368 kept pseudo-labels (1,212,922 words,
+66,903 spelling keys, fold-v4). Each cell is that bucket's errors per 100 of its own reference
+words, against the set's labels, split S / D / I; a substitution and a deletion are the
+reference word's, an insertion the inserted word's. The models are base Flex, the teacher and
+each student's stage 2 (all 27 runs' tables are in their score cards). Read from the `rarity`
+blocks on the hub; no code.
+
+**What the sets are made of.** The share of each set's reference words in each bucket:
+
+| Set | never | 1-9 | 10-49 | 50-99 | 100+ | Reference words |
+|---|---|---|---|---|---|---|
+| val | 4.1% | 6.9% | 10.6% | 6.5% | 71.8% | 57,963 |
+| gold | 5.3% | 8.7% | 11.9% | 6.9% | 67.2% | 39,792 |
+| nepali_cs | 5.0% | 8.7% | 10.9% | 7.2% | 68.1% | 37,010 |
+| common_voice | 10.8% | 11.3% | 13.4% | 6.2% | 58.3% | 1,719 |
+| indicvoices | 13.2% | 9.3% | 8.5% | 5.1% | 63.9% | 35,177 |
+| fleurs | 18.3% | 15.2% | 14.5% | 7.4% | 44.5% | 13,392 |
+| slr54 | 17.8% | 17.2% | 15.4% | 7.8% | 41.9% | 38,608 |
+
+Our three sets are alike: 4–5% of their words were never trained on and two thirds were seen 100
+times or more. The read-speech public sets are not: FLEURS and SLR54 have 18% never-seen words and
+under half common ones.
+
+**WER by bucket, gold** (WER (S / D / I)):
+
+| Model | WER | never | 1-9 | 10-49 | 50-99 | 100+ |
+|---|---|---|---|---|---|---|
+| Flex, base | 13.79 | 28.6 (22.6 / 4.2 / 1.8) | 19.2 (13.8 / 4.5 / 0.9) | 14.6 (8.6 / 4.6 / 1.3) | 12.7 (6.2 / 5.3 / 1.1) | 11.9 (5.3 / 5.0 / 1.6) |
+| Flex, teacher (blend-075) | 10.85 | 28.6 (24.9 / 2.1 / 1.6) | 17.0 (13.5 / 2.6 / 0.9) | 11.0 (7.5 / 2.5 / 1.1) | 9.5 (6.1 / 2.1 / 1.3) | 8.8 (4.8 / 2.4 / 1.6) |
+| Whisper-turbo | 15.02 | 41.2 (31.8 / 3.1 / 6.3) | 27.0 (22.5 / 3.2 / 1.4) | 18.0 (14.2 / 2.6 / 1.2) | 14.5 (11.1 / 2.3 / 1.1) | 10.9 (6.6 / 2.6 / 1.7) |
+| IndicConformer | 15.64 | 45.1 (37.6 / 4.9 / 2.6) | 32.5 (26.4 / 5.5 / 0.6) | 18.0 (13.0 / 4.3 / 0.7) | 13.4 (8.6 / 3.9 / 1.0) | 11.0 (5.4 / 4.5 / 1.0) |
+| Parakeet | 21.53 | 56.8 (46.5 / 6.4 / 3.8) | 40.1 (33.1 / 6.3 / 0.7) | 27.0 (21.3 / 4.7 / 1.0) | 20.4 (14.1 / 5.1 / 1.3) | 15.5 (9.6 / 4.2 / 1.7) |
+| Omnilingual CTC 1B | 17.52 | 49.1 (36.7 / 3.4 / 9.0) | 32.4 (28.0 / 3.5 / 0.9) | 23.8 (19.5 / 3.4 / 0.9) | 19.2 (14.6 / 3.6 / 1.0) | 11.8 (8.3 / 2.6 / 0.9) |
+| Conformer (from scratch) | 27.08 | 69.0 (54.8 / 10.2 / 4.0) | 50.4 (40.4 / 8.9 / 1.0) | 35.5 (27.0 / 7.3 / 1.2) | 27.9 (18.9 / 7.3 / 1.7) | 19.2 (11.3 / 6.3 / 1.6) |
+| Gemma 4 E2B | 15.41 | 41.7 (34.8 / 3.4 / 3.5) | 25.2 (19.7 / 3.6 / 1.8) | 16.2 (11.8 / 2.7 / 1.7) | 14.1 (9.7 / 2.4 / 2.0) | 12.1 (7.1 / 2.7 / 2.3) |
+| Omnilingual LLM-ASR 1B | 14.62 | 39.1 (32.6 / 2.5 / 4.1) | 24.7 (20.4 / 2.4 / 1.8) | 17.0 (12.9 / 2.0 / 2.1) | 14.1 (9.5 / 2.6 / 2.0) | 11.0 (6.4 / 2.0 / 2.6) |
+
+**Val:**
+
+| Model | WER | never | 1-9 | 10-49 | 50-99 | 100+ |
+|---|---|---|---|---|---|---|
+| Flex, base | 9.53 | 31.0 (25.5 / 3.5 / 2.0) | 16.7 (12.7 / 2.4 / 1.6) | 11.1 (7.8 / 2.3 / 1.1) | 9.0 (5.3 / 2.6 / 1.1) | 7.4 (3.6 / 2.7 / 1.2) |
+| Flex, teacher (blend-075) | 7.08 | 31.9 (26.9 / 2.9 / 2.1) | 14.0 (11.4 / 1.6 / 1.0) | 8.0 (6.0 / 1.1 / 0.9) | 5.8 (3.7 / 1.2 / 0.9) | 5.0 (2.6 / 1.3 / 1.1) |
+| Whisper-turbo | 9.43 | 41.8 (34.4 / 3.0 / 4.3) | 21.5 (18.2 / 2.2 / 1.1) | 10.9 (8.4 / 1.6 / 0.9) | 8.5 (5.9 / 1.5 / 1.2) | 6.3 (3.8 / 1.3 / 1.2) |
+| IndicConformer | 10.88 | 46.4 (40.0 / 4.3 / 2.2) | 28.6 (24.6 / 3.1 / 0.8) | 13.8 (10.8 / 2.4 / 0.6) | 9.9 (6.7 / 2.2 / 1.0) | 6.8 (3.5 / 2.5 / 0.9) |
+| Parakeet | 13.79 | 55.0 (46.8 / 4.0 / 4.1) | 33.0 (27.5 / 4.1 / 1.3) | 17.3 (13.4 / 2.8 / 1.1) | 13.2 (9.3 / 2.5 / 1.4) | 9.1 (5.3 / 2.5 / 1.3) |
+| Omnilingual CTC 1B | 11.55 | 48.9 (37.1 / 3.2 / 8.6) | 28.3 (24.6 / 2.2 / 1.5) | 15.9 (13.0 / 1.9 / 0.9) | 11.8 (9.5 / 1.6 / 0.7) | 7.2 (4.9 / 1.4 / 0.8) |
+| Conformer (from scratch) | 18.83 | 67.9 (56.1 / 7.7 / 4.1) | 41.0 (33.6 / 6.6 / 0.8) | 26.1 (19.7 / 5.2 / 1.2) | 20.9 (14.2 / 5.5 / 1.3) | 12.6 (7.3 / 4.0 / 1.3) |
+| Gemma 4 E2B | 10.88 | 44.8 (35.2 / 3.1 / 6.5) | 22.5 (18.2 / 2.1 / 2.2) | 11.9 (8.8 / 1.7 / 1.4) | 10.1 (7.4 / 1.3 / 1.3) | 7.8 (4.5 / 1.6 / 1.6) |
+| Omnilingual LLM-ASR 1B | 9.04 | 38.7 (32.3 / 3.1 / 3.3) | 19.9 (17.2 / 1.8 / 0.9) | 10.9 (8.4 / 1.2 / 1.3) | 8.4 (5.6 / 1.3 / 1.6) | 6.1 (3.4 / 1.2 / 1.5) |
+
+**Share of each model's own errors that fall on words seen fewer than 10 times** (never and
+1-9), per set:
+
+| Model | val | gold | nepali_cs | common_voice | indicvoices | fleurs | slr54 |
+|---|---|---|---|---|---|---|---|
+| Flex, base | 25% | 23% | 30% | 56% | 36% | 57% | 59% |
+| Flex, teacher (blend-075) | 32% | 28% | 28% | 61% | 39% | 59% | 66% |
+| Whisper-turbo | 34% | 30% | 26% | 52% | 41% | 59% | 64% |
+| IndicConformer | 36% | 33% | 36% | 60% | 41% | 62% | 79% |
+| Parakeet | 33% | 30% | 28% | 50% | 37% | 59% | 63% |
+| Omnilingual CTC 1B | 34% | 31% | 33% | 54% | 39% | 59% | 65% |
+| Conformer (from scratch) | 30% | 30% | 27% | 47% | 36% | 55% | 58% |
+| Gemma 4 E2B | 31% | 29% | 25% | 56% | 36% | 58% | 63% |
+| Omnilingual LLM-ASR 1B | 33% | 29% | 28% | 61% | 38% | 63% | 65% |
+
+- **Every model, every set: the rarer the word, the higher its WER.** For the teacher, never-seen
+  words run 2.8 (IndicVoices) to 10 (Common Voice) times the rate of words seen 100+ times: gold
+  28.6 against 8.8, val 31.9 against 5.0. Of 119 run-set pairs (17 runs, 7 sets), 10 have a
+  commoner bucket worse than the one below it by more than a point: 6 on IndicVoices, 3 on Common
+  Voice (1,719 words) and base Flex on FLEURS; none on our sets.
+- **Rare-word errors are substitutions.** On never-seen gold words, substitutions are 75–87% of
+  every model's errors. Deletions hardly depend on rarity: the teacher deletes 2.1–2.6 per 100 in
+  every bucket.
+- **On our speech most errors are on common words; on read speech, on rare ones.** Words seen
+  fewer than 10 times are 11–14% of gold, val and nepali_cs, and hold 23–36% of every model's
+  errors there; on FLEURS, SLR54 and Common Voice they hold 47–79%. The rest of a model's errors
+  on our sets are on words it has seen hundreds of times.
+- **Two kinds of insertion stand out.** Omnilingual CTC inserts words that occur nowhere in
+  training (9.0 per 100 never-seen words on gold, 22.3 on nepali_cs): an unseen word spelt in two
+  pieces (`NotebookLM` → `NotBo alum`, `ElevenLabs` → `11 laps`, `रिङ्देपानी` → `रिङ्ले पानी`) or a
+  stray vowel sign, so one unseen word costs it two errors. The speech-LLMs insert the most common
+  words (2.3–2.6 per 100 on gold's 100+ words): discourse particles the labels leave out (`त`,
+  `हो`, `त्यो`, `चाहिँ`, `नि`; t, ho, tyo, cahin, ni) and, for Omnilingual LLM-ASR, English `the`,
+  `of`, `end`. The teacher inserts the same particles, less (1.6).
+- **Flex's fine-tune lowered the common words, not the unseen ones.** Base against the teacher:
+  words seen 100+ times 11.9 → 8.8 on gold and 7.4 → 5.0 on val; never-seen words 28.6 → 28.6 on
+  gold, 31.0 → 31.9 on val, and on FLEURS 22.6 → 25.4. Base was trained on none of this corpus,
+  so for base a bucket only says how often our data has the word. Point values, no intervals;
+  whether the FLEURS rise is forgetting is task 3's question.
+
+**What it does not show.** No intervals: these are the blocks' point values. The counts are one
+file for every model, so for a stage-1 student a word in the pseudo-labels counts as seen although
+it never trained on it; the never-seen bucket is the same for both stages. A bucket is a word's
+spelling key, so two spellings of one word are counted apart unless the fold joins them.
+
+---
+
 ## Code-switch points are not where recognisers fail (2026-12-21)
 
 Task 2 (D125): do recognisers err more at a language switch than away from one? Measured on

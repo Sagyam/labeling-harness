@@ -20,7 +20,7 @@ is added. Each keeps the letter it had before 2026-12-16, so earlier citations s
 | Task | Letter | What | State |
 |---|---|---|---|
 | 1 | H | Data dosing on Indic Transcribe Flex: hours against voices | designed |
-| 2 | J | WER at code-switch points and by word rarity | switch points read (findings 2026-12-21): no switch penalty; rarity half next |
+| 2 | J | WER at code-switch points and by word rarity | done 2026-12-21: no switch penalty; errors on common words on our speech, rare words on read speech |
 | 3 | L | Catastrophic forgetting in Flex | sketched; the owner fixes the design |
 | 4 | M | Measuring script confusion | a vague idea; explore first |
 | 5 | N (and K) | Model surgery, starting with a cut-down decoder | a vague idea; explore first |
@@ -120,8 +120,12 @@ and on val Nepali words at a switch are easier in every run; nepali_cs's 1–2 p
 mostly its writing conventions. Read the per-language, within-clip gaps (`within`, which
 09_Report leads with), never the block's plain overall gap: the switch region holds more English,
 and all-Nepali stretches come from other speakers. On near-monolingual public sets
-(indicvoices) the English cells rest on a handful of words and are meaningless. What is left of
-task 2 is its rarity half: reading each model's D123 table.
+(indicvoices) the English cells rest on a handful of words and are meaningless.
+
+**Rarity read (2026-12-21; findings.md, *Where the errors are by word rarity*).** Every model's
+WER rises as words get rarer, and rare-word errors are substitutions; but on gold, val and
+nepali_cs words seen fewer than 10 times hold only 23–36% of a model's errors, against 47–79% on
+the read-speech public sets. Task 2 is done.
 
 ## Task 3 (L). Catastrophic forgetting in Indic Transcribe Flex
 
