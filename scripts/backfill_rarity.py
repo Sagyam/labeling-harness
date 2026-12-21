@@ -21,6 +21,7 @@ import argparse
 import json
 import sys
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 
 # Importing _bootstrap puts backend/ on sys.path, so `app` is importable below.
@@ -79,8 +80,11 @@ def count_words(api, work: Path, *, upload: bool) -> Path:
     return path
 
 
-def backfill(api, spec: str, counts: Path, work: Path) -> tuple[str, list[tuple[str, Path]]]:
-    """One run's breakdowns with rarity added; returns its repo and (remote, local) pairs."""
+def backfill(
+    api, spec: str, work: Path, add: Callable[[Path], dict[str, dict]]
+) -> tuple[str, list[tuple[str, Path]]]:
+    """One run's breakdowns with a block added by `add` (`evalkit.add_rarity` and its kind, given
+    the run's folder); returns its repo and the (remote, local) pairs of the files it changed."""
     from huggingface_hub import hf_hub_download
 
     repo, folder = spec.split(":", 1)
@@ -104,7 +108,7 @@ def backfill(api, spec: str, counts: Path, work: Path) -> tuple[str, list[tuple[
         if got != fold_version():
             raise SystemExit(f"{spec} {errors.name}: mined under {got}, not {fold_version()}")
     print(f"\n{spec}")
-    added = evalkit.add_rarity(out, counts)
+    added = add(out)
     summaries = [
         out / (f"{name}_metrics.json" if name in evalkit.SPLITS else f"benchmarks/{name}.json")
         for name in added
@@ -126,7 +130,9 @@ def main(argv: list[str] | None = None) -> int:
         counts = count_words(api, work, upload=not args.dry_run)
         by_repo: dict[str, list[tuple[str, Path]]] = {}
         for spec in args.run or RUNS:
-            repo, files = backfill(api, spec, counts, work / "runs")
+            repo, files = backfill(
+                api, spec, work / "runs", lambda out: evalkit.add_rarity(out, counts)
+            )
             by_repo.setdefault(repo, []).extend(files)
         if args.dry_run:
             return 0

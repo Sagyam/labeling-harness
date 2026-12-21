@@ -20,7 +20,7 @@ is added. Each keeps the letter it had before 2026-12-16, so earlier citations s
 | Task | Letter | What | State |
 |---|---|---|---|
 | 1 | H | Data dosing on Indic Transcribe Flex: hours against voices | designed |
-| 2 | J | WER at code-switch points and by word rarity | designed; no decoding needed |
+| 2 | J | WER at code-switch points and by word rarity | switch-point block built (D126) and backfilled; reading next |
 | 3 | L | Catastrophic forgetting in Flex | sketched; the owner fixes the design |
 | 4 | M | Measuring script confusion | a vague idea; explore first |
 | 5 | N (and K) | Model surgery, starting with a cut-down decoder | a vague idea; explore first |
@@ -87,14 +87,15 @@ result most specific to code-switching that nothing here has measured yet, and i
 work to [sociolinguistics.md](sociolinguistics.md) (a pause comes before 16% of switches into English against 7%
 of Nepali-to-Nepali boundaries, in the median voice).
 
-**Definitions.**
+**Definitions** (fixed by the owner, D126).
 - A word's language is its script, as CMI reads it (`app/services/analysis.py`): the labels write
-  English in Latin and Nepali in Devanagari. `fold.script` adds `mix` for a word that switches
-  inside itself (`queriesहरू`), which is its own class, not a switch.
-- A reference word is *at a switch* if its language differs from the reference word before or
-  after it.
+  English in Latin and Nepali in Devanagari. A word in both (`queriesहरू`) or in neither (a
+  number) is in a third region, `other`, and gives its neighbours nothing to switch from.
+- A reference word is *at a switch* if its language differs from the reference word just before
+  or just after it; only the next word counts, never one past a number.
 - Substitutions and deletions belong to their reference word. An insertion belongs to the gap it
-  falls in, and that gap is at a switch if either neighbour is.
+  falls in, and that gap is at a switch if either neighbour is; its language is the inserted
+  word's script.
 
 **What is compared.** S/D/I per 100 reference words, at a switch and away from one, for every
 model on gold, val and nepali_cs, the only public set with much switching. The two regions sum to
@@ -106,9 +107,21 @@ the set's WER: a breakdown never changes a WER (D110).
   switch. Report it within the word-rarity buckets too (D123).
 - Crosstalk: report it on the clean bucket as well.
 
-**Cost.** No decoding: a block in `evalkit` beside the word-rarity one, backfilled from the stored
-transcripts and labels (the error rows alone lack the correct words for a denominator), and shown
-by `09_Report`.
+**Built (2026-12-21).** `error_store.switch_points`, written by `evalkit` beside every breakdown
+as `breakdown.switch` and tabled by `09_Report` on gold, val and nepali_cs: each region's WER with
+S/D/I, each language against itself, the clean bucket, the rarity split, and the gap (switch minus
+away) with an episode-resampled interval. It reads only the error rows, which hold every aligned
+pair, matches included, so they are the whole denominator. All 26 report runs gained it on
+2026-12-21 (`scripts/backfill_switch_points.py`); the harness copy on the dataset carries it.
+
+**First look** (folded WER, Flex runs): on gold, words
+at a switch are no worse than words away from one (teacher 10.13 vs 11.22, gap −1.10 [−3.18,
++0.81]); on nepali_cs they are worse (12.31 vs 10.28, +2.03 [−0.34, +3.61]; clean clips +2.35
+[+0.62, +3.47]). Not a finding until the rarity split is read. Read the per-language gaps, not
+the overall one: on gold the conformer students' overall gap is positive while both languages'
+are negative, because the switch region holds more English, which every model gets wrong more
+often. On near-monolingual public sets (indicvoices) the English cells rest on a handful of
+words and are meaningless.
 
 ## Task 3 (L). Catastrophic forgetting in Indic Transcribe Flex
 

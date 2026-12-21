@@ -128,10 +128,17 @@ a base model on the clips both scored, the set's own unit resampled:
   `harness/word_counts.json`, which 05_Teacher writes with its labels. Buckets never, 1-9, 10-49,
   50-99, 100+; a substitution and a deletion are the reference word's, an insertion the inserted
   word's. Each bucket's WER with S/D/I is per 100 of its own reference words.
+- **Code-switch points** (`error_store.switch_points`, D126): the set's WER at a switch (a
+  reference word whose next word is in the other script), away from one, and on numbers and
+  two-script words, which sum to the set's WER; each language against itself, the clean bucket,
+  the rarity split, and the gap (switch minus away) with an interval from resampling the set's
+  unit. Written as `breakdown.switch`.
 
-`09_Report` prints the first two per run and set, and each run's WER by word rarity as one table
-(a row per bucket, a column per set); the Models page shows the first four. Runs scored before
-D123 gained their rarity block from their error files (`scripts/backfill_rarity.py`).
+`09_Report` prints the first two per run and set, each run's WER by word rarity as one table
+(a row per bucket, a column per set), and the switch-point gaps on gold, val and nepali_cs; the
+Models page shows the first four. Runs scored before D123 gained their rarity block from their
+error files (`scripts/backfill_rarity.py`), and every report run gains its switch-point block the
+same way (`scripts/backfill_switch_points.py`).
 
 The page's playground (D85) is the one place a model runs. A recording made on the page goes
 through `POST /models/{slug}/transcribe`. The backend normalises it as ingest normalises an

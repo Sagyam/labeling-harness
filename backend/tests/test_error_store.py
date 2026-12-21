@@ -465,3 +465,161 @@ def test_rarity_gives_each_bucket_its_own_wer(tmp_path: Path) -> None:
     inserted = _bucket(found, "50-99")
     assert inserted["ref_words"] == 0 and inserted["wer"] is None
     assert inserted["errors"] == 1 and inserted["ins"] is None
+
+
+# --- code-switch points (task 2, J) ---------------------------------------------------------------
+
+
+def _switch_clips() -> list[dict]:
+    return [
+        # office -> xray: a substitution of an English word at a switch.
+        _clip("c1", "म आज office मा छु", "म आज xray मा छु", group="g1"),
+        # घर deleted, away from any switch; this clip is in crosstalk.
+        _clip("c2", "म घर जान्छु", "म जान्छु", group="g2", share=0.3),
+        # zulu inserted between two words at a switch: the gap is at a switch.
+        _clip("c3", "hello म", "hello zulu म", group="g3"),
+        # किताब inserted after a word away from any switch: the gap is away.
+        _clip("c4", "म घर", "म घर किताब", group="g4"),
+        # A number and a word in two scripts are neither at a switch nor away; लाखमा, between
+        # them, has no neighbour in a language and is away.
+        _clip("c5", "45 लाखमा queriesहरू", "45 लाखमा queriesहरू", group="g5"),
+    ]
+
+
+def _cell(entries: list[dict], **key: str) -> dict:
+    return next(e for e in entries if all(e[k] == v for k, v in key.items()))
+
+
+def test_switch_points_split_the_wer_into_regions_that_sum_to_it(tmp_path: Path) -> None:
+    from app.services.error_store import summary, switch_points
+
+    _file(tmp_path, "r", "gold", _switch_clips(), name="gold.parquet")
+    path = tmp_path / "gold.parquet"
+    found = switch_points(path)
+    assert found["ref_words"] == 15
+    assert [r["region"] for r in found["regions"]] == ["switch", "away", "other"]
+
+    switch = _cell(found["regions"], region="switch")
+    assert (switch["ref_words"], switch["share_of_words"]) == (5, pytest.approx(5 / 15))
+    assert switch["errors"] == 2
+    assert switch["wer"] == pytest.approx(40.0)
+    assert (switch["sub"], switch["del"], switch["ins"]) == (
+        pytest.approx(20.0),
+        0.0,
+        pytest.approx(20.0),
+    )
+
+    away = _cell(found["regions"], region="away")
+    assert (away["ref_words"], away["errors"]) == (8, 2)
+    assert away["del"] == pytest.approx(12.5) and away["ins"] == pytest.approx(12.5)
+
+    other = _cell(found["regions"], region="other")
+    assert (other["ref_words"], other["errors"], other["wer"]) == (2, 0, 0.0)
+
+    # A breakdown never changes a WER (D110): the regions' errors are the set's.
+    errors = sum(r["errors"] for r in found["regions"])
+    assert 100 * errors / found["ref_words"] == pytest.approx(summary(path)["wer"])
+
+
+def test_switch_points_compare_each_language_with_itself(tmp_path: Path) -> None:
+    """English at a switch is compared with English inside an English run, so being English is
+    not read as being at a switch. An insertion's language is the inserted word's."""
+    from app.services.error_store import switch_points
+
+    _file(tmp_path, "r", "gold", _switch_clips(), name="gold.parquet")
+    by = switch_points(tmp_path / "gold.parquet")["by_language"]
+    assert {(e["language"], e["region"]) for e in by} == {
+        ("dev", "switch"),
+        ("dev", "away"),
+        ("lat", "switch"),
+        ("lat", "away"),
+    }
+    lat_switch = _cell(by, language="lat", region="switch")  # office, hello; xray, zulu
+    assert (lat_switch["ref_words"], lat_switch["errors"]) == (2, 2)
+    assert lat_switch["wer"] == pytest.approx(100.0)
+    dev_switch = _cell(by, language="dev", region="switch")  # आज, मा, म
+    assert (dev_switch["ref_words"], dev_switch["errors"]) == (3, 0)
+    dev_away = _cell(by, language="dev", region="away")  # घर deleted, किताब inserted
+    assert (dev_away["ref_words"], dev_away["errors"]) == (8, 2)
+    lat_away = _cell(by, language="lat", region="away")
+    assert (lat_away["ref_words"], lat_away["errors"], lat_away["wer"]) == (0, 0, None)
+
+
+def test_switch_points_are_also_read_on_clips_without_crosstalk(tmp_path: Path) -> None:
+    from app.services.error_store import switch_points
+
+    _file(tmp_path, "r", "gold", _switch_clips(), name="gold.parquet")
+    clean = switch_points(tmp_path / "gold.parquet")["clean"]
+    assert clean["ref_words"] == 12  # c2, in crosstalk, is left out
+    away = _cell(clean["regions"], region="away")
+    assert (away["ref_words"], away["errors"]) == (5, 1)
+    assert _cell(clean["by_language"], language="dev", region="away")["errors"] == 1
+
+
+def test_switch_points_are_split_by_word_rarity_given_the_training_counts(tmp_path: Path) -> None:
+    """The confound control: switch words within each rarity bucket (D123). A substitution's or
+    deletion's bucket is its reference word's, an insertion's the inserted word's."""
+    from app.services.error_store import switch_points
+
+    _file(tmp_path, "r", "gold", _switch_clips(), name="gold.parquet")
+    path = tmp_path / "gold.parquet"
+    assert "by_rarity" not in switch_points(path)
+
+    by = switch_points(path, {"office": 500, "hello": 500})["by_rarity"]
+    common = _cell(by, bucket="100+", language="lat", region="switch")
+    assert (common["ref_words"], common["errors"], common["sub"]) == (2, 1, pytest.approx(50.0))
+    unseen = _cell(by, bucket="never", language="lat", region="switch")  # zulu, inserted
+    assert (unseen["ref_words"], unseen["errors"], unseen["wer"]) == (0, 1, None)
+    assert {e["bucket"] for e in by} == {"never", "1-9", "10-49", "50-99", "100+"}
+
+
+def test_a_merged_pair_counts_each_of_its_reference_words(tmp_path: Path) -> None:
+    from app.services.error_store import switch_points
+
+    _file(tmp_path, "r", "gold", [_clip("c1", "office गर्नु भयो", "office गर्नुभयो")])
+    path = next(tmp_path.glob("*.parquet"))
+    found = switch_points(path)
+    assert found["ref_words"] == 3
+    # office and गर्नु are at the switch; भयो is not.
+    assert _cell(found["regions"], region="switch")["ref_words"] == 2
+    assert _cell(found["regions"], region="away")["ref_words"] == 1
+
+
+def test_an_insertion_with_no_reference_beside_it_is_in_no_region_but_other(
+    tmp_path: Path,
+) -> None:
+    from app.services.error_store import switch_points
+
+    _file(tmp_path, "r", "gold", [_clip("c1", "", "hello")])
+    found = switch_points(next(tmp_path.glob("*.parquet")))
+    assert _cell(found["regions"], region="other")["errors"] == 1
+    assert found["ref_words"] == 0
+
+
+def test_switch_points_give_the_gap_between_switch_and_away_with_an_interval(
+    tmp_path: Path,
+) -> None:
+    """Switch minus away, in points, for all words and within each language, the interval from
+    resampling the set's own unit (``group``) as every other block does."""
+    from app.services.error_store import switch_points
+
+    _file(tmp_path, "r", "gold", _switch_clips(), name="gold.parquet")
+    found = switch_points(tmp_path / "gold.parquet")
+    gap = found["gap"]
+    assert set(gap) == {"all", "dev", "lat"}
+    point, low, high = gap["all"]
+    assert point == pytest.approx(40.0 - 25.0)
+    assert low <= point <= high
+    assert gap["dev"][0] == pytest.approx(0.0 - 25.0)
+    # No English word is away from a switch: there is nothing to compare English with.
+    assert gap["lat"] is None
+    assert found["clean"]["gap"]["all"][0] == pytest.approx(40.0 - 20.0)
+
+
+def test_a_switch_gap_from_one_group_has_no_interval(tmp_path: Path) -> None:
+    from app.services.error_store import switch_points
+
+    clips = [{**c, "group": "g1"} for c in _switch_clips()]
+    _file(tmp_path, "r", "gold", clips, name="gold.parquet")
+    point, low, high = switch_points(tmp_path / "gold.parquet")["gap"]["all"]
+    assert point == pytest.approx(15.0) and (low, high) == (None, None)

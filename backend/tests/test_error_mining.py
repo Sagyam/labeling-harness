@@ -336,3 +336,26 @@ def test_a_count_file_from_another_fold_is_refused(tmp_path: Path) -> None:
     path.write_text(json.dumps(data))
     with pytest.raises(MinedFileError, match="fold-v0"):
         error_mining.read_counts(path)
+
+
+# --- code-switch points (task 2, J) ---------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("words", "regions"),
+    [
+        # A Nepali or English word beside a word of the other language is at a switch.
+        (["म", "आज", "office", "मा", "छु"], ["away", "switch", "switch", "switch", "away"]),
+        (["ground", "floor", "मा"], ["away", "switch", "switch"]),
+        # A word that switches inside itself, and a number, are neither: their own class, and
+        # no language for a neighbour to switch from. Only the next word counts, never past one.
+        (["धेरै", "queriesहरू", "आएको"], ["away", "other", "away"]),
+        (["ground", "45", "लाख"], ["away", "other", "away"]),
+        (["office"], ["away"]),
+        ([], []),
+    ],
+)  # fmt: skip
+def test_a_reference_word_is_at_a_switch_when_a_neighbour_is_in_the_other_language(
+    words: list[str], regions: list[str]
+) -> None:
+    assert error_mining.switch_regions(words) == regions

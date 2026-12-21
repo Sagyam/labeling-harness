@@ -553,3 +553,30 @@ priority (1 highest), and said nothing else would be added:
 
 **Reversal:** cheap. Nothing was deleted from the code, and the retired sections are in git
 history; reopening one needs a new entry.
+
+## D126 — A code-switch point is read from the script of the next word, and the regions sum to the WER
+
+Task 2 (D125) asks whether recognisers err more at a language switch than away from one. The owner
+fixed the definitions on 2026-12-21.
+
+- **A word's language is its script**, as CMI reads it: the labels write Nepali in Devanagari and
+  English in Latin. A word in both (`queriesहरू`) or in neither (a number) has no language; it is
+  in a third region, `other`, and gives its neighbours nothing to switch from.
+- **Only the next word counts.** A reference word is at a switch when the word just before or just
+  after it is in the other language. A number between an English and a Nepali word puts neither
+  at a switch; looking past it was considered and not taken.
+- **Every error belongs to exactly one region**, so the regions' errors are the set's and the
+  breakdown never changes a WER (D110). A substitution and a deletion are their reference word's;
+  an insertion is the gap's it falls in, at a switch if either reference word beside it is, away if
+  either is away, otherwise `other`. An insertion's language is the inserted word's script, as its
+  rarity bucket is the inserted word's (D123).
+- **The confounds are split out in the block itself**: each language against itself (English at
+  a switch against English inside an English run), the same on clips without crosstalk, and,
+  given the training counts, within each rarity bucket. The headline is the gap, switch minus away
+  in points, with an interval from resampling the set's own unit, as every other block.
+- **Computed from the error rows.** The rows hold every aligned pair, matches included, so they
+  are the whole denominator; nothing is decoded again, the miner version is unchanged, and a
+  finished run gains the block by `scripts/backfill_switch_points.py`.
+
+**Reversal:** cheap. The block is `error_store.switch_points` and its callers in `evalkit` and
+`09_Report`; the error files are untouched by it.
