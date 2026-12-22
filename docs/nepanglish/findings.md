@@ -70,6 +70,10 @@ two columns are shown beside it and decide nothing (val shares voices with train
 - **Hours pay, on both hour axes.** The first doubling did most of it: 8.7 to 17.4 h gained +0.44
   [+0.26, +0.62], 17.4 to 34.8 h +0.13 [−0.14, +0.44]. That may be a curve flattening or one seed's
   noise; the runs cannot tell.
+- **The gains are small because Flex starts close.** With none of our data it scores 13.79 on gold,
+  with all of it 11.12, so 2.7 points is the whole range. A doubling of hours removes about 2.5% of
+  the errors `cross` makes. Gold resolves this: its interval rules out a gain of a point or more per
+  doubling between 8.7 and 34.8 h.
 - **Undecided does not mean voices do nothing.** The interval holds both zero and gains above the
   0.15 floor.
 - **Four times the hours against four times the voices**, from the same start: hours ahead by 0.34

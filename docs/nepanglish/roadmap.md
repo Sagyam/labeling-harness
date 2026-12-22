@@ -86,6 +86,32 @@ else is *undecided*. If voices pay and hours do not, the corpus advice is to hun
 **Cost.** Six runs of 03a's length, each followed by the public sets: $21.67 on Modal, smoke runs
 and report included.
 
+**Possible follow-up, not decided (2026-12-22).** The owner asked for a figure of WER against doubled
+data, reaching lower than 8.7 h. `cross` is already the 25% point of both curves. Nothing below has
+run, and the second item would be an addition to the final scope.
+
+1. *Flex, starved.* Hours with the 43 voices held, counted on the 2026-09-30 export:
+
+   | Hours | Clips | Most from one voice | Clean-gold words its labels never hold |
+   |---|---|---|---|
+   | 4.35 | 1,233 | 6.2 min | 23.0% |
+   | 2.18 | 626 | 3.2 min | 28.9% |
+   | 1.09 | 318 | 1.7 min | 35.7% |
+   | 0.54 | 152 | 0.9 min | 42.6% |
+
+   About $3.27 a run on Modal's A100-40GB and $0.59 for a report: about $20 for the four and a second
+   draw of the two smallest. Expect points between base's 13.79 and `cross`'s 11.87, not a collapse,
+   unless so little data overfits. Fewer voices at 8.71 h is feasible (22, 11 or 5 voices) but
+   confounded: 5 voices are 5 shows.
+2. *The Conformer from scratch, starved* (06f stage 1: gold 43.70 on 51.27 h). Beside Flex's curve it
+   would show how many labelled hours pretraining is worth. It needs a notebook and a smoke run. It
+   does not need an A100: it has 33M parameters and takes 120 s steps (D116). Scaled from the 71 to
+   74 GiB it used at about 1,490 s a micro-batch, 120 s needs about 6 GiB, inside a T4's 16. Two things
+   are untested there: training precision (`ftkit` autocasts to bf16, which a T4 has no hardware for;
+   fp16 with loss scaling, or fp32, would be the change) and speed. Estimated 4 to 10 h a run on a T4,
+   from about 40 min of training on the G4 (1,703x realtime, 22 epochs). An L4 (24 GB) has bf16 and
+   needs no change to the code.
+
 ## Task 2 (J). WER at code-switch points and by word rarity
 
 **Scope (2026-12-16).** Two analyses, both reading stored transcripts, no decoding: the
