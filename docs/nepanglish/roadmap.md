@@ -83,8 +83,8 @@ voices curve would have to come from hearing more people.
 0.15 with the interval clear of zero *pays*; an interval wholly under 0.15 is *saturated*; anything
 else is *undecided*. If voices pay and hours do not, the corpus advice is to hunt voices, not hours.
 
-**Cost.** Six runs of 03a's length, each followed by the public sets: $21.18 on Modal, smoke runs
-included.
+**Cost.** Six runs of 03a's length, each followed by the public sets: $21.67 on Modal, smoke runs
+and report included.
 
 ## Task 2 (J). WER at code-switch points and by word rarity
 

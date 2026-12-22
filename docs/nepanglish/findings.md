@@ -30,7 +30,7 @@ What survives:
   two Omnilingual LLM-ASR stages from 2026-10-20 (weights, transcripts, metrics, error rows;
   06f and 07a also `fit_check.json`).
 - **The dosing runs.** `Sagyam/nepanglish-asr-flex-ft` under `flex-2026-09-30-dosing/`: 03f's six
-  fine-tunes from 2026-12-22 (weights, transcripts, metrics, error rows) and `dosing.json`.
+  fine-tunes from 2026-12-22 (transcripts, metrics, error rows; no weights) and `dosing.json`.
 - **The diarization run.** `exports/flex-eval/diarization.json` is the only copy of the file, and
   `exports/` is gitignored. Its turns are also imported into the database (D78).
 
@@ -152,7 +152,9 @@ about 0.2 points on gold, which is an extrapolation past the largest point measu
 
 **Runs.** `Sagyam/nepanglish-asr-flex-ft/flex-2026-09-30-dosing/dose-<point>-s<seed>/`, with the
 draws, clip ids and this reading in `dosing.json`. Before training, val was base Flex's 9.53 (S 5.68,
-D 2.63, I 1.21) in all six, as on Colab. $21.18 of Modal credit, smoke runs included.
+D 2.63, I 1.21) in all six, as on Colab. $21.67 of Modal credit in all: $19.63 for the
+six runs (about $3.27 each), the rest smoke runs and the report. The weights were deleted from the hub
+on 2026-12-22 at the owner's request; scores, transcripts and error rows stay.
 
 ---
 
