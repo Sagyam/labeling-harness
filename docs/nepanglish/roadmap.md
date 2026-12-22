@@ -19,7 +19,7 @@ is added. Each keeps the letter it had before 2026-12-16, so earlier citations s
 
 | Task | Letter | What | State |
 |---|---|---|---|
-| 1 | H | Data dosing on Indic Transcribe Flex: hours against voices | built 2026-12-22 (03f, D127); not yet run |
+| 1 | H | Data dosing on Indic Transcribe Flex: hours against voices | built, smoke run passed 2026-12-22 (03f, D127); real runs next |
 | 2 | J | WER at code-switch points and by word rarity | done 2026-12-21: no switch penalty; errors on common words on our speech, rare words on read speech |
 | 3 | L | Catastrophic forgetting in Flex | sketched; the owner fixes the design |
 | 4 | M | Measuring script confusion | a vague idea; explore first |
@@ -77,7 +77,7 @@ voices curve would have to come from hearing more people.
 0.15 with the interval clear of zero *pays*; an interval wholly under 0.15 is *saturated*; anything
 else is *undecided*. If voices pay and hours do not, the corpus advice is to hunt voices, not hours.
 
-**Cost.** Six runs of 03a's length (about 1.1 h each on an A100), each followed by the public sets.
+**Cost.** Six runs of 03a's length, each followed by the public sets: about 20 dollars on Modal.
 
 ## Task 2 (J). WER at code-switch points and by word rarity
 
