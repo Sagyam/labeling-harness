@@ -19,14 +19,14 @@ is added. Each keeps the letter it had before 2026-12-16, so earlier citations s
 
 | Task | Letter | What | State |
 |---|---|---|---|
-| 1 | H | Data dosing on Indic Transcribe Flex: hours against voices | designed |
+| 1 | H | Data dosing on Indic Transcribe Flex: hours against voices | built 2026-12-22 (03f, D127); not yet run |
 | 2 | J | WER at code-switch points and by word rarity | done 2026-12-21: no switch penalty; errors on common words on our speech, rare words on read speech |
 | 3 | L | Catastrophic forgetting in Flex | sketched; the owner fixes the design |
 | 4 | M | Measuring script confusion | a vague idea; explore first |
 | 5 | N (and K) | Model surgery, starting with a cut-down decoder | a vague idea; explore first |
 
 **How a model is trained and evaluated (D105).** Through the numbered notebooks, generated from
-`notebooks/src/` by `build_all.py`: `03a`–`03e` train, score, blend and freeze Flex, and `09_Report`
+`notebooks/src/` by `build_all.py`: `03a`–`03e` train, score, blend and freeze Flex, `03f` doses its data, and `09_Report`
 puts every model in one table. Every model is scored by `notebooks/src/evalkit.py`, every choice is
 made on val by a rule fixed before the result, and every notebook has a smoke switch. A new
 experiment here is a new generated notebook in the same mould.
@@ -42,36 +42,42 @@ heard to share no voice with train (findings.md, 2026-10-10), so the confound is
 2026-09-30 corpus analysis projected 0.2–0.6 points on clean gold from the growth; this measures
 it.
 
-**Design.** Two curves that cross at one shared point, so the question "more hours or more
-people?" is answered directly rather than read off one curve:
-- **Hours, voices held.** A fixed set of voices, the ones with the most hours, at 25%, 50% and 100%
-  of their hours.
-- **Voices, hours held.** A fixed number of hours (the hours curve's smallest point that every
-  voice point can reach), spread over 25%, 50% and 100% of train's voices.
+**Design** (D127; `03f_Flex_Dosing`, `notebooks/src/dosing.py`). Two curves that cross at one shared
+point, so the question "more hours or more people?" is answered directly rather than read off one
+curve. Every number below is from the 2026-09-30 export, counted before any run:
 
-The draw unit is the whole episode, nested within a draw as in 2026-09-13 (25 ⊂ 50 ⊂ 100).
-Voices are the linker's (D87), which undercount distinct people (findings.md, 2026-10-10); the show
-is the coarser check, and a point is reported with its show count too. The exact hours and voice
-counts of every point come from the current export and are fixed, with the decision rule, before
-any run.
+| Point | Hours | Main voices | Shows | Podcast share | Clean-gold words its labels never hold |
+|---|---|---|---|---|---|
+| `cross` (two seeds) | 8.71 | 43 | 30 | 48% | 18.0% |
+| `hours50` | 17.41 | 43 | 30 | 48% | 14.0% |
+| `hours100` | 34.83 | 43 | 30 | 53% | 10.6% |
+| `voices50` | 8.71 | 87 | 50 | 40% | 17.8% |
+| `voices100` | 8.71 | 173 | 73 | 29% | 17.6% |
+| vanilla (03a, already run) | 51.27 | 173 | 73 | 44% | 8.8% |
 
-**Recipe.** 03a's vanilla recipe, every point given the full run's optimizer steps as before, best
-epoch by val. Seeds differ by 0.02–0.03 on val, so one seed per point, with the crossing point run
-twice as the noise check.
+The held voices are the quarter with the most hours. The draw unit is the clip, given to the voice
+that speaks longest in it, and not the whole episode as first planned: only 29 voices are in more than one
+recording, so whole episodes cannot add hours and hold voices. Hours are spread evenly over a
+point's voices. Voices are the linker's (D87), which undercount distinct people (findings.md,
+2026-10-10), so shows are counted beside them.
 
-**Reading it.** Report folded and raw WER with S/D/I on gold, clean gold (no crosstalk), val and
-the five public sets, and the word-rarity block (D123): the 2026-09-30 analysis expects the gain
-to come from unseen words. Only gold is held out by speaker, so the voices curve is read on gold.
-That is a measurement, not a choice of model, so D105's rule (never choose on gold) is not broken;
-no point becomes a teacher.
+**Recipe.** 03a's vanilla recipe and micro-batch budget, every point given the full run's optimizer
+steps, best epoch by val.
 
-**Decision rule, fixed before the runs** (proposed; the owner fixes it): a gain of at least D109's
-0.15 floor per doubling, interval clear of zero, means that axis still pays; less means it is
-saturated. If voices pay and hours do not, the corpus advice is to hunt voices, not hours, and the
-2026-09-13 reading becomes a measured result.
+**Reading it.** Folded and raw WER with S/D/I on gold, clean gold (no crosstalk), val and the five
+public sets, and the word-rarity block (D123). Only gold is held out by speaker, so the curves are
+read on gold. That is a measurement, not a choice of model, so D105's rule (never choose on gold)
+is not broken; no point becomes a teacher.
 
-**Cost.** Five runs of 03a's length (two curves of three points, sharing one, plus the repeat).
-A new Flex notebook generated from a builder like 03a–03e (D105), with a smoke switch.
+**What the counts predict.** Hours bring vocabulary and voices hardly do (last column). If gain
+follows words, as the 2026-09-30 analysis expects, hours pay and voices do not; a gain along the
+voices curve would have to come from hearing more people.
+
+**Decision rule, fixed before the runs** (`dosing.verdict`). Per doubling, on gold: at least D109's
+0.15 with the interval clear of zero *pays*; an interval wholly under 0.15 is *saturated*; anything
+else is *undecided*. If voices pay and hours do not, the corpus advice is to hunt voices, not hours.
+
+**Cost.** Six runs of 03a's length (about 1.1 h each on an A100), each followed by the public sets.
 
 ## Task 2 (J). WER at code-switch points and by word rarity
 

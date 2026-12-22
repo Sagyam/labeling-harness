@@ -319,3 +319,20 @@ def test_a_smoke_report_never_replaces_the_real_one() -> None:
     write = next(c["source"] for c in _BUILT["09_Report.ipynb"] if "upload_folder" in c["source"])
     assert 'distill.smoke_name(SMOKE, "report")' in write
     assert '"report.json"' not in write and '"report.md"' not in write
+
+
+def test_the_dosing_notebook_fixes_and_runs_every_point() -> None:
+    """03f (D127): each point of dosing.POINTS has its clips fixed in Config and one run cell, the
+    crossing point has two, and the runs land outside the folder 09_Report and 03d read."""
+    dosing = importlib.import_module("dosing")
+    config = _config("03f_Flex_Dosing.ipynb")
+    assert set(config["DRAWS"]) == set(dosing.POINTS)
+    assert config["RUN_PREFIX"] != config["VANILLA_PREFIX"] == "flex-2026-09-30"
+    vanilla = _config("03a_Flex_Train.ipynb")
+    for name in ("EPOCHS", "LR", "WARMUP", "EFFECTIVE_S", "GRAD_CKPT", "DATASET_EXPORT"):
+        assert config[name] == vanilla[name], name
+    cells = [c["source"] for c in _BUILT["03f_Flex_Dosing.ipynb"]]
+    runs = [c for c in cells if c.startswith("dose(")]
+    assert sorted(runs) == sorted(
+        [f'dose("{p}")' for p in dosing.POINTS] + ['dose("cross", seed=1)']
+    )

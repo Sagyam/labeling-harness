@@ -171,6 +171,7 @@ now on a model is trained and evaluated by running the notebooks in the order of
 | | `03c_Flex_Augment` | one `augment.py` stage per run, then the kept ones together |
 | | `03d_Flex_Blend` | `(1 − a)·base + a·fine-tuned` for a = 0.25, 0.5, 0.75 |
 | | `03e_Flex_Ship` | freezes the teacher in `teacher.json`, exports it for the CPU |
+| | `03f_Flex_Dosing` | hours against voices: six runs on parts of train; changes no model in use (D127) |
 | 4 | `04_PreDistill` | cuts the unlabelled recordings (D101) and measures each clip's overlap |
 | 5 | `05_Teacher` | the frozen teacher pseudo-labels them; the labels are filtered |
 | 6 | `06a`–`06f_Student_*` | one notebook per ASR student, three stages each (D106) |
@@ -586,3 +587,36 @@ fixed the definitions on 2026-12-21.
 
 **Reversal:** cheap. The block is `error_store.switch_points` and its callers in `evalkit` and
 `09_Report`; the error files are untouched by it.
+
+## D127 — Data dosing draws clips by voice, not whole episodes, and "undecided" is a verdict
+
+Task 1 (D125) asks whether Flex gains more from more hours of the same people or from more people
+in the same hours. The roadmap fixed two curves crossing at one point and a rule. Counting the
+2026-09-30 export before any run changed two things in it.
+
+- **The unit is a clip, given to the voice that speaks longest in it**, not the whole episode.
+  Only 29 of train's voices are heard in more than one recording, so a draw of whole episodes cannot
+  give the same people more hours: it would move both axes at once.
+- **Hours are spread evenly over a point's voices.** Every voice gives up to one cap and a voice
+  with less gives all it has, taking its recordings in turn. Taken in proportion instead, the 43
+  largest voices would keep two thirds of the hours at every point of the voices curve. More hours
+  hold every clip of fewer; more voices hold every voice of fewer.
+- **The held voices are the quarter with the most hours** (43 of 173, 34.83 h), which gives the
+  hours curve its longest reach: 8.71, 17.41 and 34.83 h. The voices curve is 43, 87 and 173 voices
+  at 8.71 h. The digest of each point's clip ids is in 03f's Config, and another draw is refused.
+- **Same steps.** A small draw repeats within the epoch until it holds the full split's audio, on
+  03a's micro-batch budget, so every point takes vanilla's 235 to 236 steps an epoch. 03a's two
+  vanilla runs (173 voices, 51.27 h) are then a free third reading: hours with every voice in.
+- **Six runs, not five**: five points, and the crossing point twice.
+- **The rule has three outcomes** (`dosing.verdict`), read on gold per doubling from an axis's
+  smallest point to its largest. *Pays*: at least 0.15 points (D109) with the 95% interval clear of
+  zero. *Saturated*: the whole interval under 0.15. *Undecided*: anything else. The roadmap's
+  draft called everything that does not pay saturated, which would report a gold set too small
+  to resolve a gain as proof that there is none.
+- **What it cannot separate.** The voices added after the first 43 bring other shows (30 to 73) and
+  formats (podcasts fall from 48% of the hours to 29%): the voices curve is more people and more
+  kinds of recording.
+- **Runs live in `flex-2026-09-30-dosing/`**, which 09_Report and 03d never read. No point becomes
+  a teacher, so reading the curves on gold chooses no model (D105).
+
+**Reversal:** cheap before the runs, six A100 runs after: another draw is another experiment.

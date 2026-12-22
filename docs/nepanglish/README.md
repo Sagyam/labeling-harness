@@ -46,7 +46,7 @@ word error on gold; each model's full results are in its [score card](score-card
 
 `notebooks/` runs in the order of its numbers (D105): `01_EDA` and `02_Sociolinguistics` describe
 the corpus; `03a`–`03e` train Flex, score it on the public Nepali sets, test augmentations, blend
-its weights and freeze the teacher; `04_PreDistill` and `05_Teacher` cut and label the unlabelled
+its weights and freeze the teacher, and `03f` tests more hours against more voices; `04_PreDistill` and `05_Teacher` cut and label the unlabelled
 audio; `06a`–`06f` train one speech-recognition student each and `07a`–`07b` one speech-LLM
 student each; `08_Judge_Headroom` measures what a judge could gain; `09_Report` puts every model
 in one table. They run in Colab against the dataset on Hugging Face, each with a `SMOKE` switch for

@@ -1,10 +1,11 @@
-"""Build the Flex notebooks, 03a to 03e: `python notebooks/src/build_flex.py` (D105).
+"""Build the Flex notebooks, 03a to 03f: `python notebooks/src/build_flex.py` (D105).
 
 One notebook per GPU session, each starting from the hub and ending with an upload:
 03a trains the vanilla recipe on two seeds, 03b scores runs on the public Nepali sets, 03c ablates
 the augmentations, 03d blends the winner's weights with base, 03e freezes the teacher and exports
-it for the CPU. Shared code lives in ftkit.py, evalkit.py, sweep.py, distill.py, xtalk.py,
-augment.py and cpukit.py, written out by %%writefile cells."""
+it for the CPU, 03f doses the training data (hours against voices, D127) and changes no model that
+is used. Shared code lives in ftkit.py, evalkit.py, sweep.py, distill.py, xtalk.py, augment.py,
+cpukit.py and dosing.py, written out by %%writefile cells."""
 
 import sys
 from pathlib import Path
@@ -1536,12 +1537,250 @@ MAX_WER_COST = 0.3        # points of val WER int8 may cost against bf16 (the ru
     code(FREEZE),
 ]
 
+# --- 03f: data dosing ----------------------------------------------------------------------------
+
+DOSE_INTRO = """
+# 03f — Flex: data dosing, hours against voices
+
+Task 1 of the final scope (D125, D127). Does Flex gain more from **more hours** of the same people
+or from **more people** in the same hours? Two curves over the train split, crossing at one point:
+
+| Point | Hours | Main voices | Shows | Clean-gold words its labels never hold |
+|---|---|---|---|---|
+| `cross` | 8.71 | 43 | 30 | 18.0% |
+| `hours50` | 17.41 | 43 | 30 | 14.0% |
+| `hours100` | 34.83 | 43 | 30 | 10.6% |
+| `voices50` | 8.71 | 87 | 50 | 17.8% |
+| `voices100` | 8.71 | 173 | 73 | 17.6% |
+| *vanilla, from 03a* | 51.27 | 173 | 73 | 8.8% |
+
+**The draw** (`dosing.py`). A clip belongs to the voice that speaks longest in it. Hours are spread
+evenly over a point's voices, and a voice with less gives all it has. More hours keep every clip of
+fewer; more voices keep every voice of fewer. The clips are fixed: `DRAWS` in Config holds each
+point's digest, and any other draw is refused.
+
+**The recipe is 03a's vanilla.** Every point trains for the full split's audio per epoch, so it
+takes the full run's optimizer steps: a small draw repeats within the epoch. The micro-batch budget
+is 03a's too, whatever GPU this is. Best epoch by val. `cross` runs on two seeds.
+
+**The rule, fixed before any run** (`dosing.verdict`), read on gold, whose speakers are not in
+train. Per doubling of what an axis counts, from its smallest point to its largest:
+- **pays**: at least 0.15 points (D109's floor) with the 95% interval clear of zero;
+- **saturated**: the whole interval is under 0.15;
+- **undecided**: anything else. Gold could not resolve it, which is not the same as no gain.
+
+The direct contest is `voices100` against `hours100`: four times the people or four times the hours.
+
+**What to expect.** Hours bring words and voices hardly do (last column), so a gain along the voices
+curve would come from hearing more people, not from vocabulary.
+
+**What it cannot say.** The held voices are the ones with the most hours, half of it podcasts, and
+the voices added after them bring other shows and formats with them: the voices curve is more
+people *and* more kinds of recording. No point becomes a teacher.
+
+**Outputs** go to `OUT_REPO/<RUN_PREFIX>/dose-<point>-s<seed>/` as 03a's do, with the public sets,
+and `dosing.json` holds the draws and the reading. A finished run or set is skipped, so after a
+dropped session, run the notebook again.
+"""
+
+DOSE_DRAW = r"""
+import dosing
+
+rows_all = list(splits["train"])
+analytics = hf_hub_download(ftkit.REPO, "analytics/analytics.jsonl", repo_type="dataset", token=TOKEN) \
+    if DATA_LOCAL is None else Path(DATA_LOCAL) / "analytics" / "analytics.jsonl"
+with ftkit.timed("reading the speaker turns"):
+    dosing.attach(Path(analytics), rows_all)
+draws = dosing.draw_points(rows_all)
+if not SMOKE:  # a smoke run draws from a few hundred clips
+    dosing.check_draws(draws, DRAWS)
+sizes = {name: dosing.describe(rows) for name, rows in {**draws, "vanilla": rows_all}.items()}
+for name, d in sizes.items():
+    print(f"{name:<10}{d['hours']:6.2f} h {d['clips']:6d} clips {d['voices']:4d} voices "
+          f"({d['effective_voices']:.0f} effective) {d['shows']:3d} shows  {d['digest']}")
+"""
+
+DOSE_RUN = r"""
+if BUDGET_S < MICRO_BUDGET_S:
+    raise RuntimeError(f"this GPU fits {BUDGET_S:.0f} s a micro-batch, 03a used {MICRO_BUDGET_S:.0f}: "
+                       "BatchNorm would see other batches than vanilla's. Use an A100 or larger")
+BUDGET_S = MICRO_BUDGET_S
+FULL = splits["train"]
+FULL_S = sum(ftkit.duration(r) for r in FULL)
+
+
+def make_batches(epoch):
+    # the draw in splits["train"], repeated until the epoch holds the full split's audio; every
+    # pass batches it anew
+    rows = splits["train"]
+    return dosing.fill_epoch(rows, FULL_S, lambda k: ftkit.bucket_batches(
+        rows, budget_s=BUDGET_S, max_items=256, pad_to_s=PAD_TO_S, shuffle=True,
+        seed=100 * epoch + k + 1000 * SEED))
+
+
+def vanilla_counts(seed):
+    # 03a's run on the whole split: the corner of the design that is already paid for
+    return fetch_json(f"{VANILLA_PREFIX}/vanilla-s{seed}/per_clip.json")
+
+
+def dose(point, seed=0):
+    # one point: train on its draw, score gold and val, then the public sets
+    run = f"dose-{point}-s{seed}"
+    references = {"vanilla-s0": vanilla_counts(0)}
+    if run != "dose-cross-s0":
+        references["dose-cross-s0"] = run_counts("dose-cross-s0")
+    splits["train"] = [r for r in draws[point] if "ids" in r]  # as 03a: only what the tokenizer writes
+    try:
+        train_run(f"dose-{point}", seed, references={k: v for k, v in references.items() if v})
+    finally:
+        splits["train"] = FULL
+    if set(SETS) - done_sets(run):
+        best = OUT_ROOT / run / "best"
+        load_model(best if (best / "model.safetensors").exists() else download_weights(run))
+        try:
+            score_sets(run)
+        finally:
+            free_model()
+"""
+
+DOSE_NOTE = """
+## Train and score each point
+
+One cell per run. The ends of both curves go before their middles: if the session has to stop, the
+runs that decide the reading are done.
+"""
+
+DOSE_REPORT_NOTE = """
+## Report
+
+Every point with S/D/I, then the rule. Gains are positive when more data helped. The verdicts are
+gold's; clean gold (no crosstalk) and val are beside it and decide nothing: val shares voices with
+train. `cross` is the mean of its two seeds, clip by clip.
+"""
+
+DOSE_REPORT = r"""
+RUNS = {"cross": ("dose-cross-s0", "dose-cross-s1"), "hours50": ("dose-hours50-s0",),
+        "hours100": ("dose-hours100-s0",), "voices50": ("dose-voices50-s0",),
+        "voices100": ("dose-voices100-s0",)}
+names = [run for runs in RUNS.values() for run in runs]
+missing = [run for run in names if uploaded(run) is None]
+if missing:
+    raise RuntimeError(f"the reading needs every run; still to do: {', '.join(missing)}")
+print(f"{'run':<20}{'hours':>6}{'voices':>7}{'epoch':>6}  {'gold':<34}{'raw':>6}  {'clean gold':<34}{'val':<34}")
+for point, runs in RUNS.items():
+    for run in runs:
+        r, d = uploaded(run), sizes[point]
+        clean = (r["gold_by_class"].get("overlap") or {}).get("none")
+        print(f"{run:<20}{d['hours']:6.2f}{d['voices']:7d}{str(r.get('best_epoch') or '-'):>6}  {line(r['gold']):<34}"
+              f"{r['gold']['raw_wer']:6.2f}  {line(clean) if clean else '-':<34}{line(r['val']):<34}")
+
+counts = {point: [run_counts(run) for run in runs] for point, runs in RUNS.items()}
+counts["vanilla"] = [c for c in (vanilla_counts(0), vanilla_counts(1)) if c]
+views = {
+    "gold": ("gold", splits["gold"]),
+    "clean gold": ("gold", [r for r in splits["gold"] if (r.get("classes") or {}).get("overlap") == "none"]),
+    "val": ("val", splits["val"]),
+}
+
+
+def of(point, split):
+    return dosing.mean_counts([c[split] for c in counts[point]])
+
+
+# name: (smallest point, largest point, what the axis counts)
+AXES = {
+    "hours, 43 voices held": ("cross", "hours100", "hours"),
+    "voices, 8.7 h held": ("cross", "voices100", "voices"),
+    "hours, every voice": ("voices100", "vanilla", "hours"),
+}
+reading = {}
+for view, (split, rows) in views.items():
+    print(f"\n{view}: gain in WER points per doubling [95%]")
+    for axis, (small, large, unit) in AXES.items():
+        doublings = math.log2(sizes[large][unit] / sizes[small][unit])
+        got = dosing.read_axis(rows, of(small, split), of(large, split), doublings)
+        d, lo, hi = got["per_doubling"]
+        said = f"  -> {got['verdict']}" if view == "gold" else ""
+        print(f"  {axis:<24}{d:+.2f} [{lo:+.2f}, {hi:+.2f}] over {doublings:.1f} doublings{said}")
+        reading.setdefault(view, {})[axis] = got
+    steps = {}
+    for a, b in (("cross", "hours50"), ("hours50", "hours100"), ("cross", "voices50"), ("voices50", "voices100")):
+        steps[f"{a} to {b}"] = dosing.gain(rows, of(a, split), of(b, split))
+    steps["four times the voices over four times the hours"] = dosing.gain(rows, of("hours100", split),
+                                                                           of("voices100", split))
+    steps["cross, seed 1 over seed 0"] = dosing.gain(rows, counts["cross"][0][split], counts["cross"][1][split])
+    for name, (d, lo, hi) in steps.items():
+        print(f"    {name:<50}{d:+.2f} [{lo:+.2f}, {hi:+.2f}]")
+    reading[view]["steps"] = steps
+
+print("\ngold by word rarity (D123):")
+for run in names:
+    metrics = fetch_json(f"{RUN_PREFIX}/{run}/gold_metrics.json")
+    evalkit.print_rarity(run, (metrics.get("breakdown") or {}).get("rarity"))
+table, means = public_table(names, against="dose-cross-s0")
+
+result = {"draws": sizes, "clips": {k: sorted(r["segment_id"] for r in v) for k, v in draws.items()},
+          "reading": reading, "public": table, "public_means": means, "fold_version": score.fold_version,
+          "dataset_export": export["exported_at"], "floor": sweep.MIN_NOISE}
+(OUT_ROOT / "dosing.json").write_text(json.dumps(result, indent=1, ensure_ascii=False))
+api.upload_file(path_or_fileobj=str(OUT_ROOT / "dosing.json"), path_in_repo=f"{RUN_PREFIX}/dosing.json",
+                repo_id=OUT_REPO, commit_message="data dosing: the draws and the reading")
+"""
+
+dose_cells = [
+    md(DOSE_INTRO + SMOKE_NOTE + GPU_NOTE),
+    md("## Config"),
+    config(
+        "03f_Flex_Dosing",
+        r"""
+RUN_PREFIX = "flex-2026-09-30-dosing"   # a folder of its own: 09_Report and 03d never read these runs
+VANILLA_PREFIX = "flex-2026-09-30"      # 03a's runs on the whole split
+""",
+        TRAIN_CONFIG,
+        r"""
+MICRO_BUDGET_S = 283.5    # 03a's micro-batch on the A100: 15 clips of 21 s, times PROBE_FRACTION
+# Each point's clips, by the digest of their ids; fixed before any run (D127).
+DRAWS = {
+    "cross": "8cb192d900647eeb",
+    "hours50": "5fece500c084d2a9",
+    "hours100": "e8e37368fc6b6798",
+    "voices50": "3b01e22a50963603",
+    "voices100": "c80531fb8bd0d95b",
+}
+""",
+    ),
+    md("## Setup"),
+    nbkit.setup("rapidfuzz duckdb pyarrow"),
+    *nbkit.kits("ftkit", "evalkit", "sweep", "distill", "dosing"),
+    load(("train", "val", "gold")),
+    md("## The draws"),
+    code(DOSE_DRAW),
+    code(DECODE),
+    md("## Targets, the batch-size probe, loss and batches"),
+    code(TARGETS),
+    code(TRAIN),
+    md(SPEED_NOTE),
+    code(SPEED),
+    code(SETS),
+    code(DOSE_RUN),
+    md(DOSE_NOTE),
+    code('dose("cross")'),
+    code('dose("voices100")'),
+    code('dose("hours100")'),
+    code('dose("cross", seed=1)'),
+    code('dose("voices50")'),
+    code('dose("hours50")'),
+    md(DOSE_REPORT_NOTE),
+    code(DOSE_REPORT),
+]
+
 NOTEBOOKS = {
     "03a_Flex_Train.ipynb": train_cells,
     "03b_Flex_Benchmarks.ipynb": bench_cells,
     "03c_Flex_Augment.ipynb": aug_cells,
     "03d_Flex_Blend.ipynb": blend_cells,
     "03e_Flex_Ship.ipynb": ship_cells,
+    "03f_Flex_Dosing.ipynb": dose_cells,
 }
 
 if __name__ == "__main__":
