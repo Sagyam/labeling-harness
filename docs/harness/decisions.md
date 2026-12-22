@@ -2242,8 +2242,10 @@ row. Reopening free text would bring back the typos and synonyms this entry exis
 
 Audiobooks and long streams run to ten hours, and the corpus gains little from most of that. On
 the live database (2026-09-29, 17 episodes of 60 minutes or more): every speaker with at least
-60 s of speech had spoken within the first 5 minutes, and the learning curve already showed more
-hours of the same voices do not move WER (4.6 h ≈ 18.3 h). New vocabulary does keep coming — about
+60 s of speech had spoken within the first 5 minutes. (The learning curve of the time read more
+hours of the same voices as worth nothing. That was wrong: they gain about 0.3 points of gold WER per
+doubling, `findings.md`, 2026-12-22. So clipping saves labelling
+time but is not free.) New vocabulary does keep coming — about
 5 new-to-corpus words per 100 tokens at minute 5, still 4.75 at minutes 60–120 — but a new video
 brings the same new words plus new voices. Rotating-cast formats are the exception: one 53-minute
 news bulletin had new voices at 23, 31 and 37 minutes.

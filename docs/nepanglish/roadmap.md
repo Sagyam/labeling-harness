@@ -19,7 +19,7 @@ is added. Each keeps the letter it had before 2026-12-16, so earlier citations s
 
 | Task | Letter | What | State |
 |---|---|---|---|
-| 1 | H | Data dosing on Indic Transcribe Flex: hours against voices | built, smoke run passed 2026-12-22 (03f, D127); real runs next |
+| 1 | H | Data dosing on Indic Transcribe Flex: hours against voices | done 2026-12-22 (03f, D127): hours pay (+0.29 per doubling on gold), voices undecided (+0.12, interval includes zero) |
 | 2 | J | WER at code-switch points and by word rarity | done 2026-12-21: no switch penalty; errors on common words on our speech, rare words on read speech |
 | 3 | L | Catastrophic forgetting in Flex | sketched; the owner fixes the design |
 | 4 | M | Measuring script confusion | a vague idea; explore first |
@@ -32,6 +32,12 @@ made on val by a rule fixed before the result, and every notebook has a smoke sw
 experiment here is a new generated notebook in the same mould.
 
 ## Task 1 (H). Data dosing on Indic Transcribe Flex: hours against voices
+
+**Result (2026-12-22, findings.md, *More hours still pay*).** Per doubling on gold: hours with 43
+voices held +0.29 [+0.17, +0.43], *pays*; voices with 8.7 h held +0.12 [−0.04, +0.27], *undecided*;
+hours with every voice in +0.21 [+0.08, +0.36], *pays*. The corpus advice is to label more hours,
+with no case shown for hunting voices instead. The design below is kept as it was fixed before the
+runs.
 
 **Why.** The only learning curve (findings.md, *Learning curve: more of the same data does not
 help*, 2026-09-13) was one draw at 4.6, 9.3 and 18.3 h with 27 recurring voices. Val was flat and
@@ -77,7 +83,8 @@ voices curve would have to come from hearing more people.
 0.15 with the interval clear of zero *pays*; an interval wholly under 0.15 is *saturated*; anything
 else is *undecided*. If voices pay and hours do not, the corpus advice is to hunt voices, not hours.
 
-**Cost.** Six runs of 03a's length, each followed by the public sets: about 20 dollars on Modal.
+**Cost.** Six runs of 03a's length, each followed by the public sets: $21.18 on Modal, smoke runs
+included.
 
 ## Task 2 (J). WER at code-switch points and by word rarity
 

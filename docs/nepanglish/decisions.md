@@ -618,8 +618,9 @@ in the same hours. The roadmap fixed two curves crossing at one point and a rule
   kinds of recording.
 - **Run on Modal** (`scripts/modal_dosing.py`), as Colab had no A100 on 2026-12-22. It runs the
   committed notebook's cells unchanged (`notebooks/src/cellrunner.py`) on the same GPU model as 03a, one
-  container per run. The check that it matches Colab is the val WER before training, which has to
-  be base Flex's 9.24. The smoke run passed on 2026-12-22.
+  container per run. The check that it matches Colab is the val WER before training: base Flex's
+  9.53 under fold-v4 (S 5.68, D 2.63, I 1.21), which all six runs gave. The smoke run passed on
+  2026-12-22.
 - **Runs live in `flex-2026-09-30-dosing/`**, which 09_Report and 03d never read. No point becomes
   a teacher, so reading the curves on gold chooses no model (D105).
 

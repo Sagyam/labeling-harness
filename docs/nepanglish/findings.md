@@ -29,12 +29,130 @@ What survives:
   E2B stages from 2026-10-07/08, 06e's two Omnilingual CTC stages from 2026-10-09, and 07b's
   two Omnilingual LLM-ASR stages from 2026-10-20 (weights, transcripts, metrics, error rows;
   06f and 07a also `fit_check.json`).
+- **The dosing runs.** `Sagyam/nepanglish-asr-flex-ft` under `flex-2026-09-30-dosing/`: 03f's six
+  fine-tunes from 2026-12-22 (weights, transcripts, metrics, error rows) and `dosing.json`.
 - **The diarization run.** `exports/flex-eval/diarization.json` is the only copy of the file, and
   `exports/` is gitignored. Its turns are also imported into the database (D78).
 
 Folded WER is computed by `app/services/fold.py`. Every number names its fold version: `fold-v1`
 until 2026-09-15, `fold-v2` (D84) until 2026-09-17, `fold-v3` (D89) until 2026-10-02, `fold-v4`
 (D112) since.
+
+---
+
+## More hours still pay; more voices at the same hours are undecided (2026-12-22)
+
+Task 1 (D125, D127): does Flex gain more from more hours of the same people, or from more people in
+the same hours? Six fine-tunes on nested draws of the 2026-09-30 train split (`03f_Flex_Dosing`,
+Modal A100-40GB), 03a's recipe, the same optimizer steps at every point, best epoch by val, fold-v4.
+The rule and the draws were fixed before the runs.
+
+| Point | Hours | Voices | Shows | Gold (S / D / I) | Gold raw | Clean gold (S / D / I) | Val (S / D / I) |
+|---|---|---|---|---|---|---|---|
+| `cross`, seed 0 | 8.71 | 43 | 30 | 11.87 (7.67 / 2.61 / 1.59) | 16.87 | 7.18 (5.16 / 1.11 / 0.91) | 7.64 (5.06 / 1.41 / 1.17) |
+| `cross`, seed 1 | 8.71 | 43 | 30 | 11.86 (7.75 / 2.55 / 1.56) | 16.73 | 7.18 (5.16 / 1.15 / 0.87) | 7.64 (5.07 / 1.40 / 1.17) |
+| `hours50` | 17.41 | 43 | 30 | 11.42 (7.35 / 2.51 / 1.56) | 16.15 | 6.76 (4.89 / 1.07 / 0.80) | 7.29 (4.82 / 1.36 / 1.11) |
+| `hours100` | 34.83 | 43 | 30 | 11.29 (7.25 / 2.57 / 1.47) | 16.16 | 6.66 (4.84 / 1.05 / 0.78) | 7.34 (4.84 / 1.42 / 1.08) |
+| `voices50` | 8.71 | 87 | 50 | 11.82 (7.63 / 2.60 / 1.59) | 16.71 | 7.03 (5.07 / 1.06 / 0.91) | 7.65 (5.05 / 1.42 / 1.19) |
+| `voices100` | 8.71 | 173 | 73 | 11.63 (7.51 / 2.42 / 1.71) | 16.47 | 6.97 (5.06 / 1.00 / 0.90) | 7.64 (5.07 / 1.36 / 1.21) |
+
+Clean gold is the clips with no overlapped speech.
+
+**WER points gained per doubling**, paired by clip, 95% interval over episodes. The verdict is gold's; the other
+two columns are shown beside it and decide nothing (val shares voices with train).
+
+| Axis | Doublings | Gold | Clean gold | Val | Verdict |
+|---|---|---|---|---|---|
+| Hours, 43 voices held | 2.0 | +0.29 [+0.17, +0.43] | +0.26 [+0.15, +0.37] | +0.15 [+0.08, +0.23] | **pays** |
+| Voices, 8.7 h held | 2.0 | +0.12 [−0.04, +0.27] | +0.10 [−0.03, +0.23] | +0.00 [−0.08, +0.08] | **undecided** |
+| Hours, every voice (`voices100` to 03a's vanilla) | 2.6 | +0.21 [+0.08, +0.36] | +0.20 [+0.10, +0.31] | +0.18 [+0.07, +0.29] | **pays** |
+
+- **Hours pay, on both hour axes.** The first doubling did most of it: 8.7 to 17.4 h gained +0.44
+  [+0.26, +0.62], 17.4 to 34.8 h +0.13 [−0.14, +0.44]. That may be a curve flattening or one seed's
+  noise; the runs cannot tell.
+- **Undecided does not mean voices do nothing.** The interval holds both zero and gains above the
+  0.15 floor.
+- **Four times the hours against four times the voices**, from the same start: hours ahead by 0.34
+  [−0.07, +0.76] on gold, which includes zero, by 0.30 [+0.01, +0.62] on clean gold and by 0.30
+  [+0.10, +0.48] on val.
+- **Most of fine-tuning's gain comes from the first 8.7 hours.** Base Flex is 13.79 on gold,
+  `cross` 11.87 and vanilla-s1 on all 51.27 h 11.12: about 70% of the gain from 17% of the hours.
+- **The seeds agree**: 0.01 apart on gold [−0.16, +0.18], clean gold and val alike.
+
+**By word rarity, on gold** (errors per 100 of the bucket's own reference words, D123):
+
+| Point | never | 1-9 | 10-49 | 50-99 | 100+ |
+|---|---|---|---|---|---|
+| `cross`, seed 0 | 31.74 | 18.94 | 12.39 | 10.46 | 9.45 |
+| `cross`, seed 1 | 31.36 | 19.63 | 12.09 | 10.32 | 9.44 |
+| `hours50` | 30.55 | 18.10 | 11.86 | 10.32 | 9.09 |
+| `hours100` | 29.16 | 18.04 | 11.35 | 9.59 | 9.18 |
+| `voices50` | 30.17 | 19.05 | 11.99 | 11.05 | 9.50 |
+| `voices100` | 30.02 | 18.73 | 11.92 | 10.21 | 9.36 |
+
+The buckets are D123's (full train labels plus the teacher's), not each draw's own counts. Before
+the runs, the share of clean-gold words missing from a draw's labels was counted: 18.0% at `cross`,
+10.6% at `hours100`, 17.6% at `voices100`. Hours paying fits the prediction that gain follows
+vocabulary, but hours bring more of everything, so this does not show vocabulary to be the cause.
+`hours100` is lower than `cross` in every bucket, common words included.
+
+**Public sets** (folded WER with S / D / I; the change is from `cross` seed 0, lower is better):
+
+| Set | Point | WER (S / D / I) | Raw | Change [95%] |
+|---|---|---|---|---|
+| FLEURS | `cross`, seed 0 | 12.13 (8.90 / 1.40 / 1.82) | 26.11 |  |
+| FLEURS | `cross`, seed 1 | 12.13 (8.90 / 1.40 / 1.83) | 26.22 | +0.01 [−0.20, +0.20] |
+| FLEURS | `hours50` | 11.79 (8.64 / 1.40 / 1.75) | 26.45 | −0.34 [−0.62, −0.07] |
+| FLEURS | `hours100` | 11.97 (8.71 / 1.43 / 1.82) | 26.48 | −0.16 [−0.46, +0.14] |
+| FLEURS | `voices50` | 11.72 (8.53 / 1.40 / 1.80) | 27.02 | −0.40 [−0.72, −0.11] |
+| FLEURS | `voices100` | 11.61 (8.50 / 1.34 / 1.78) | 26.39 | −0.52 [−0.86, −0.16] |
+| SLR54 | `cross`, seed 0 | 9.08 (7.44 / 0.56 / 1.08) | 20.64 |  |
+| SLR54 | `cross`, seed 1 | 8.79 (7.15 / 0.52 / 1.13) | 20.26 | −0.28 [−0.45, −0.12] |
+| SLR54 | `hours50` | 8.28 (6.72 / 0.52 / 1.04) | 19.92 | −0.80 [−0.98, −0.61] |
+| SLR54 | `hours100` | 8.67 (6.86 / 0.55 / 1.26) | 20.18 | −0.41 [−0.92, +0.43] |
+| SLR54 | `voices50` | 8.50 (6.97 / 0.53 / 1.00) | 20.16 | −0.58 [−0.79, −0.39] |
+| SLR54 | `voices100` | 8.10 (6.64 / 0.48 / 0.98) | 19.32 | −0.97 [−1.19, −0.76] |
+| Common Voice | `cross`, seed 0 | 9.77 (8.26 / 1.05 / 0.47) | 25.31 |  |
+| Common Voice | `cross`, seed 1 | 9.54 (8.38 / 0.81 / 0.35) | 25.07 | −0.23 [−0.69, +0.19] |
+| Common Voice | `hours50` | 9.13 (7.91 / 0.87 / 0.35) | 25.60 | −0.64 [−1.52, +0.00] |
+| Common Voice | `hours100` | 8.78 (7.56 / 0.93 / 0.29) | 25.54 | −0.99 [−1.55, −0.41] |
+| Common Voice | `voices50` | 9.19 (7.80 / 1.05 / 0.35) | 25.31 | −0.58 [−1.30, +0.08] |
+| Common Voice | `voices100` | 8.55 (7.45 / 0.87 / 0.23) | 24.37 | −1.22 [−2.30, −0.28] |
+| IndicVoices | `cross`, seed 0 | 13.32 (8.93 / 2.22 / 2.17) | 31.47 |  |
+| IndicVoices | `cross`, seed 1 | 13.12 (8.80 / 2.21 / 2.12) | 31.32 | −0.20 [−0.37, −0.02] |
+| IndicVoices | `hours50` | 13.37 (8.57 / 2.13 / 2.66) | 31.72 | +0.05 [−0.73, +1.14] |
+| IndicVoices | `hours100` | 12.97 (8.52 / 2.13 / 2.33) | 30.96 | −0.35 [−0.98, +0.63] |
+| IndicVoices | `voices50` | 12.87 (8.61 / 2.17 / 2.09) | 31.04 | −0.45 [−0.74, −0.15] |
+| IndicVoices | `voices100` | 12.59 (8.53 / 2.02 / 2.04) | 30.92 | −0.73 [−1.02, −0.45] |
+| nepali_cs | `cross`, seed 0 | 12.76 (7.10 / 1.48 / 4.18) | 24.53 |  |
+| nepali_cs | `cross`, seed 1 | 12.76 (6.99 / 1.51 / 4.26) | 24.30 | +0.00 [−0.28, +0.35] |
+| nepali_cs | `hours50` | 12.20 (6.70 / 1.40 / 4.10) | 23.86 | −0.57 [−1.14, −0.22] |
+| nepali_cs | `hours100` | 12.08 (6.62 / 1.56 / 3.90) | 24.07 | −0.69 [−1.29, −0.32] |
+| nepali_cs | `voices50` | 12.53 (6.73 / 1.49 / 4.31) | 23.65 | −0.24 [−0.73, +0.20] |
+| nepali_cs | `voices100` | 12.81 (7.07 / 1.30 / 4.44) | 24.14 | +0.04 [−0.84, +0.68] |
+
+- **Off our own corpus the order partly turns round.** `voices100` is lowest on FLEURS, SLR54,
+  Common Voice and IndicVoices; `hours100` is lowest on the code-switched `nepali_cs`. These sets
+  were not in the rule, and `voices100` was not tested directly against `hours100` on them: a lead
+  to follow, not a result. `cross`'s two seeds differ by up to 0.28 there, so small gaps are noise.
+
+**What it means for the corpus.** Label more hours; there is no evidence here for passing over
+hours to hunt voices. If the gain per doubling held, going from 51 to 102 h would be worth
+about 0.2 points on gold, which is an extrapolation past the largest point measured.
+
+**Caveats.**
+- The voices curve is not only voices: shows go from 30 to 73 and podcasts from 48% of the hours to
+  29%.
+- One draw, and one seed at every point but `cross`. The intervals cover the choice of gold episodes,
+  not the choice of draw or of seed.
+- The 43 held voices are the ones with the most hours. Voices are the linker's, which undercount
+  people (*No gold voice speaks in train*, below).
+- Small draws repeat within the epoch: `cross` hears each clip about six times an epoch where
+  vanilla hears it once.
+
+**Runs.** `Sagyam/nepanglish-asr-flex-ft/flex-2026-09-30-dosing/dose-<point>-s<seed>/`, with the
+draws, clip ids and this reading in `dosing.json`. Before training, val was base Flex's 9.53 (S 5.68,
+D 2.63, I 1.21) in all six, as on Colab. $21.18 of Modal credit, smoke runs included.
 
 ---
 
@@ -1710,6 +1828,10 @@ Gold was treated as a dev set.
 ---
 
 ## Learning curve: more of the same data does not help (2026-09-13)
+
+> **Superseded on 2026-12-22** by *More hours still pay*, above: on a gold set with no voice in
+> train, more hours of the same voices do lower WER. Kept for its numbers; its gold slope (about
+> 0.25 per doubling) agrees with the new one, and only its reading of the flat val did not hold.
 
 One draw was run of Flex trained on 25% and 50% of the training episodes. The owner stopped the
 experiment there, judging the answer clear.
