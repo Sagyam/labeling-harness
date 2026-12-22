@@ -28,6 +28,9 @@ word error on gold; each model's full results are in its [score card](score-card
 
 - **Every student learned from the teacher's labels**, but not equally: a CTC head gained about
   2–3 points, an LLM decoder under 1 ([findings](findings.md#teacher-labels-help-a-ctc-head-more-than-an-llm-decoder-2026-10-26)).
+- **More labelled hours still help.** With the same 43 voices, each doubling of the hours cut word
+  error on gold by about 0.3 points. Adding voices without adding hours gave a gain too small to
+  tell from zero ([findings](findings.md#more-hours-still-pay-more-voices-at-the-same-hours-are-undecided-2026-12-22)).
 - **Crosstalk is what is left.** On gold, word error was about 6.5% on clips with no overlapping
   voices, 17% where voices overlap for 5–15% of the clip, and 29% above that. Synthetic crosstalk in training
   did not move real crosstalk ([findings](findings.md#synthetic-crosstalk-does-not-move-real-crosstalk-2026-09-22)).
@@ -46,7 +49,7 @@ word error on gold; each model's full results are in its [score card](score-card
 
 `notebooks/` runs in the order of its numbers (D105): `01_EDA` and `02_Sociolinguistics` describe
 the corpus; `03a`–`03e` train Flex, score it on the public Nepali sets, test augmentations, blend
-its weights and freeze the teacher; `04_PreDistill` and `05_Teacher` cut and label the unlabelled
+its weights and freeze the teacher, and `03f` tests more hours against more voices; `04_PreDistill` and `05_Teacher` cut and label the unlabelled
 audio; `06a`–`06f` train one speech-recognition student each and `07a`–`07b` one speech-LLM
 student each; `08_Judge_Headroom` measures what a judge could gain; `09_Report` puts every model
 in one table. They run in Colab against the dataset on Hugging Face, each with a `SMOKE` switch for
